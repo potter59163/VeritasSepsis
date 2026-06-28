@@ -55,3 +55,6 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# Project brief kept local-only (removed from the public repo)
+CLAUDE.md
