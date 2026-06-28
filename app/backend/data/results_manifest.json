@@ -1,0 +1,15 @@
+{
+  "generated_at": "2026-06-28T00:47:13.111053+00:00",
+  "seed": 42,
+  "prediction_horizon_h": 6,
+  "datasets": {
+    "internal": "mimic",
+    "external": "eicu"
+  },
+  "models": [
+    "physio_only",
+    "obsproc_only",
+    "combined"
+  ],
+  "note": "Aggregate results + model weights only. Trained on synthetic data. No real patient rows."
+}

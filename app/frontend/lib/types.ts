@@ -1,0 +1,72 @@
+export type ModelName = "physio_only" | "obsproc_only" | "combined";
+
+export interface Metrics {
+  auroc: number;
+  auprc: number;
+  brier: number;
+  ece: number;
+  mce?: number;
+  prevalence: number;
+  n: number;
+}
+
+export interface ReliabilityPoints { prob_pred: number[]; prob_true: number[]; }
+export interface RocPoints { fpr: number[]; tpr: number[]; }
+
+export interface CheatModel {
+  label: string;
+  internal: Metrics;
+  external: Metrics;
+  auroc_drop_pct: number;
+  auprc_drop_pct: number;
+  ece_increase: number;
+  brier_increase: number;
+  process_reliance_ratio: number;
+  reliability: { internal: ReliabilityPoints; external: ReliabilityPoints };
+  roc: { internal: RocPoints; external: RocPoints };
+}
+
+export interface CheatingAi {
+  meta: {
+    internal: string;
+    external: string;
+    prediction_horizon_h: number;
+    seed: number;
+    internal_prevalence: number;
+    external_prevalence: number;
+  };
+  rq4_correlation: number;
+  rq4: { model: string; process_reliance_ratio: number; auroc_drop_pct: number }[];
+  models: Record<ModelName, CheatModel>;
+  baselines: Record<string, Record<string, Metrics>>;
+  narrative: Record<string, string>;
+}
+
+export interface ShapContribution {
+  feature: string;
+  value: number | null;
+  shap: number;
+  group: "physiology" | "observation";
+}
+
+export interface PredictResponse {
+  model_name: ModelName;
+  risk_probability: number;
+  lead_time_hours: number;
+  shap: {
+    base_value: number;
+    raw_margin: number;
+    contributions: ShapContribution[];
+    units: string;
+    top_k: number;
+  };
+  baselines: { qsofa: number; qsofa_flag: boolean; news2: number; news2_risk: string };
+  disclaimer: string;
+}
+
+export interface DemoCase {
+  id: string;
+  name: string;
+  description: string;
+  vitals: Record<string, number>;
+}

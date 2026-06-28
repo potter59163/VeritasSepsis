@@ -1,0 +1,108 @@
+"""
+VeritasSepsis — central configuration & operational definitions.
+
+Every magic number that defines the research lives here so the whole
+pipeline is reproducible (CLAUDE.md §1.4, §8.5). Import this everywhere;
+never hard-code thresholds in modules.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+# ─────────────────────────────────────────────────────────────
+# Reproducibility
+# ─────────────────────────────────────────────────────────────
+SEED = 42
+
+# ─────────────────────────────────────────────────────────────
+# Paths
+# ─────────────────────────────────────────────────────────────
+RESEARCH_DIR = Path(__file__).resolve().parent
+PROJECT_DIR = RESEARCH_DIR.parent
+
+DATA_DIR = RESEARCH_DIR / "data"
+GENERATED_DIR = DATA_DIR / "generated"          # synthetic cohorts (gitignored)
+ARTIFACTS_DIR = RESEARCH_DIR / "artifacts"      # trained models (gitignored)
+OUTPUTS_DIR = RESEARCH_DIR / "outputs"          # figures, metrics (gitignored)
+
+# Where the pipeline exports results for the product to ship with.
+# These ARE committed — they are aggregate numbers, never patient rows.
+APP_DATA_DIR = PROJECT_DIR / "app" / "backend" / "data"
+
+for _d in (GENERATED_DIR, ARTIFACTS_DIR, OUTPUTS_DIR, APP_DATA_DIR):
+    _d.mkdir(parents=True, exist_ok=True)
+
+# ─────────────────────────────────────────────────────────────
+# Operational definitions (committed in CLAUDE.md §1.4)
+# ─────────────────────────────────────────────────────────────
+# Predict sepsis this many hours BEFORE Sepsis-3 onset. Fixed at 6 (not a range).
+PREDICTION_HORIZON_H = 6
+
+# Time discretisation: one feature row per hour of ICU stay.
+WINDOW_HOURS = 1
+
+# Lookback window (hours) over which per-hour aggregates are computed.
+LOOKBACK_HOURS = 6
+
+# Cap (hours) for the "time since last measurement" observation-process feature.
+OBS_INTERVAL_CAP = 48
+
+# Minimum patient age to include (adults only).
+MIN_AGE = 18
+
+# A patient must have at least this many hours of ICU data to be usable.
+MIN_LOS_HOURS = 8
+
+# Sepsis-3: SOFA must rise by >= this amount to count as organ dysfunction.
+SOFA_DELTA_THRESHOLD = 2
+
+# Suspected-infection window (MIT-LCP Sepsis-3 convention):
+#  - if antibiotic first, culture must be within +24h
+#  - if culture first, antibiotic must be within +72h
+SUSPICION_ANTIBIOTIC_THEN_CULTURE_H = 24
+SUSPICION_CULTURE_THEN_ANTIBIOTIC_H = 72
+
+# ─────────────────────────────────────────────────────────────
+# Physiological variables (group A)
+# ─────────────────────────────────────────────────────────────
+# Vital signs + labs we model. Each is aggregated per hour as last/mean/max/min.
+VITALS = ["heart_rate", "resp_rate", "temperature", "sbp", "dbp", "map", "spo2"]
+LABS = ["wbc", "lactate", "creatinine", "platelet", "bilirubin"]
+PHYSIO_VARS = VITALS + LABS
+
+PHYSIO_AGGS = ["last", "mean", "max", "min"]
+
+# Plausible physiological ranges (used to clip synthetic noise & sanity-check).
+PHYSIO_RANGES = {
+    "heart_rate": (30, 200),     # bpm
+    "resp_rate": (4, 60),        # breaths/min
+    "temperature": (33.0, 42.0), # deg C
+    "sbp": (50, 220),            # mmHg
+    "dbp": (20, 140),            # mmHg
+    "map": (30, 180),            # mmHg
+    "spo2": (60, 100),           # %
+    "wbc": (0.1, 80.0),          # 10^9/L
+    "lactate": (0.3, 20.0),      # mmol/L
+    "creatinine": (0.2, 15.0),   # mg/dL
+    "platelet": (5, 800),        # 10^9/L
+    "bilirubin": (0.1, 40.0),    # mg/dL
+}
+
+# ─────────────────────────────────────────────────────────────
+# Observation-process variables (group B) — the project's core thesis
+# ─────────────────────────────────────────────────────────────
+# Per hourly window, for each measured variable we derive:
+#   *_count    : number of measurements that hour      (frequency)
+#   *_interval : minutes since previous measurement     (timing)
+#   *_missing  : 1 if not measured this hour else 0      (missingness)
+OBS_PROCESS_KINDS = ["count", "interval", "missing"]
+
+# Feature sets compared in the ablation (CLAUDE.md §3 step 3).
+FEATURE_SETS = ["A_physio", "B_obs", "AB_combined"]
+
+# ─────────────────────────────────────────────────────────────
+# Hospitals / datasets
+# ─────────────────────────────────────────────────────────────
+# Internal development set (single hospital) vs external validation (many hospitals).
+INTERNAL_DATASET = "mimic"   # MIMIC-IV  — Beth Israel Deaconess, single site
+EXTERNAL_DATASET = "eicu"    # eICU-CRD  — 200+ hospitals

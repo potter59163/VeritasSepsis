@@ -1,0 +1,57 @@
+# ─────────────────────────────────────────────────────────────
+# VeritasSepsis — .gitignore
+# RULE: real MIMIC-IV / eICU patient data must NEVER be committed.
+# ─────────────────────────────────────────────────────────────
+
+# --- Real / restricted clinical data (HARD RULE: never commit) ---
+data/real/
+data/mimic/
+data/eicu/
+*.physionet
+*.dua
+**/credentialed/**
+
+# --- Synthetic / generated artifacts (regenerated from seed, no need to commit) ---
+research/data/generated/
+research/artifacts/
+research/outputs/
+app/backend/artifacts/
+*.pkl
+*.joblib
+*.ubj
+# keep checked-in demo/precomputed results that the product ships with:
+!app/backend/data/**
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Node / Next.js ---
+node_modules/
+.next/
+out/
+.vercel/
+npm-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# --- Env & secrets ---
+.env
+.env.local
+.env*.local
+*.key
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

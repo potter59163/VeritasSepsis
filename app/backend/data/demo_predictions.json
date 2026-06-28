@@ -1,0 +1,402 @@
+[
+  {
+    "id": "deteriorating",
+    "name": "Deteriorating \u2014 early sepsis",
+    "description": "Tachycardic, febrile, hypotensive, rising lactate. Classic pre-sepsis trajectory.",
+    "vitals": {
+      "heart_rate": 122,
+      "resp_rate": 27,
+      "temperature": 38.7,
+      "sbp": 94,
+      "dbp": 55,
+      "map": 68,
+      "spo2": 92,
+      "wbc": 17.5,
+      "lactate": 3.6,
+      "creatinine": 1.7,
+      "platelet": 112,
+      "bilirubin": 1.4,
+      "gcs": 14,
+      "fio2": 0.4
+    },
+    "result": {
+      "model_name": "physio_only",
+      "risk_probability": 0.999983549118042,
+      "lead_time_hours": 6,
+      "shap": {
+        "base_value": 0.43042680621147156,
+        "raw_margin": 11.015025347471237,
+        "contributions": [
+          {
+            "feature": "phys__lactate__max",
+            "value": 3.6,
+            "shap": 1.4387805461883545,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__temperature__last",
+            "value": 38.7,
+            "shap": 1.427524209022522,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__spo2__last",
+            "value": 92.0,
+            "shap": 1.4013243913650513,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__temperature__max",
+            "value": 38.7,
+            "shap": 1.184592843055725,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__resp_rate__last",
+            "value": 27.0,
+            "shap": 0.951456606388092,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__bilirubin__max",
+            "value": 1.4,
+            "shap": 0.9120125770568848,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__map__max",
+            "value": 68.0,
+            "shap": -0.625100314617157,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__spo2__max",
+            "value": 92.0,
+            "shap": -0.6056784391403198,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__heart_rate__last",
+            "value": 122.0,
+            "shap": 0.6042560935020447,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__heart_rate__max",
+            "value": 122.0,
+            "shap": 0.5114235877990723,
+            "group": "physiology"
+          }
+        ],
+        "units": "logit",
+        "top_k": 10
+      },
+      "baselines": {
+        "qsofa": 3,
+        "qsofa_flag": true,
+        "news2": 15,
+        "news2_risk": "high"
+      }
+    }
+  },
+  {
+    "id": "stable",
+    "name": "Stable patient",
+    "description": "Normal vitals and labs. Low predicted risk expected.",
+    "vitals": {
+      "heart_rate": 78,
+      "resp_rate": 16,
+      "temperature": 36.8,
+      "sbp": 124,
+      "dbp": 74,
+      "map": 90,
+      "spo2": 98,
+      "wbc": 7.8,
+      "lactate": 1.1,
+      "creatinine": 0.9,
+      "platelet": 255,
+      "bilirubin": 0.6,
+      "gcs": 15,
+      "fio2": 0.21
+    },
+    "result": {
+      "model_name": "physio_only",
+      "risk_probability": 1.806935506465379e-05,
+      "lead_time_hours": 6,
+      "shap": {
+        "base_value": 0.43042680621147156,
+        "raw_margin": -10.921274930238724,
+        "contributions": [
+          {
+            "feature": "phys__spo2__last",
+            "value": 98.0,
+            "shap": -1.6168129444122314,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__temperature__last",
+            "value": 36.8,
+            "shap": -1.3994765281677246,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__resp_rate__last",
+            "value": 16.0,
+            "shap": -0.6983349323272705,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__heart_rate__max",
+            "value": 78.0,
+            "shap": -0.6179198622703552,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__heart_rate__last",
+            "value": 78.0,
+            "shap": -0.5796635150909424,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__map__last",
+            "value": 90.0,
+            "shap": -0.47390708327293396,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__creatinine__last",
+            "value": 0.9,
+            "shap": -0.4558601677417755,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__bilirubin__last",
+            "value": 0.6,
+            "shap": -0.42709505558013916,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__temperature__max",
+            "value": 36.8,
+            "shap": -0.39977753162384033,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__bilirubin__max",
+            "value": 0.6,
+            "shap": -0.3845844566822052,
+            "group": "physiology"
+          }
+        ],
+        "units": "logit",
+        "top_k": 10
+      },
+      "baselines": {
+        "qsofa": 0,
+        "qsofa_flag": false,
+        "news2": 0,
+        "news2_risk": "low"
+      }
+    }
+  },
+  {
+    "id": "occult",
+    "name": "Occult / borderline",
+    "description": "Subtle derangements only \u2014 the hard case where lead-time matters most.",
+    "vitals": {
+      "heart_rate": 98,
+      "resp_rate": 21,
+      "temperature": 37.8,
+      "sbp": 108,
+      "dbp": 64,
+      "map": 78,
+      "spo2": 95,
+      "wbc": 12.4,
+      "lactate": 2.1,
+      "creatinine": 1.2,
+      "platelet": 168,
+      "bilirubin": 0.9,
+      "gcs": 15,
+      "fio2": 0.28
+    },
+    "result": {
+      "model_name": "physio_only",
+      "risk_probability": 0.9507873058319092,
+      "lead_time_hours": 6,
+      "shap": {
+        "base_value": 0.43042680621147156,
+        "raw_margin": 2.9611394107341766,
+        "contributions": [
+          {
+            "feature": "phys__temperature__last",
+            "value": 37.8,
+            "shap": 1.274845838546753,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__spo2__last",
+            "value": 95.0,
+            "shap": 1.1742569208145142,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__spo2__max",
+            "value": 95.0,
+            "shap": -0.9989022016525269,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__temperature__max",
+            "value": 37.8,
+            "shap": 0.9369556307792664,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__temperature__min",
+            "value": 37.8,
+            "shap": -0.7854515314102173,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__resp_rate__min",
+            "value": 21.0,
+            "shap": -0.5828667283058167,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__heart_rate__min",
+            "value": 98.0,
+            "shap": -0.4166879653930664,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__wbc__max",
+            "value": 12.4,
+            "shap": 0.40963152050971985,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__platelet__min",
+            "value": 168.0,
+            "shap": 0.34135767817497253,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__heart_rate__last",
+            "value": 98.0,
+            "shap": 0.30551964044570923,
+            "group": "physiology"
+          }
+        ],
+        "units": "logit",
+        "top_k": 10
+      },
+      "baselines": {
+        "qsofa": 0,
+        "qsofa_flag": false,
+        "news2": 7,
+        "news2_risk": "high"
+      }
+    }
+  },
+  {
+    "id": "chronic",
+    "name": "Chronic kidney disease (not septic)",
+    "description": "Persistently high creatinine but otherwise stable \u2014 should NOT alarm on physiology.",
+    "vitals": {
+      "heart_rate": 82,
+      "resp_rate": 17,
+      "temperature": 36.9,
+      "sbp": 132,
+      "dbp": 78,
+      "map": 95,
+      "spo2": 97,
+      "wbc": 8.1,
+      "lactate": 1.3,
+      "creatinine": 2.9,
+      "platelet": 240,
+      "bilirubin": 0.7,
+      "gcs": 15,
+      "fio2": 0.21
+    },
+    "result": {
+      "model_name": "physio_only",
+      "risk_probability": 6.23919113422744e-05,
+      "lead_time_hours": 6,
+      "shap": {
+        "base_value": 0.43042680621147156,
+        "raw_margin": -9.682014256715775,
+        "contributions": [
+          {
+            "feature": "phys__temperature__last",
+            "value": 36.9,
+            "shap": -1.1989037990570068,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__spo2__last",
+            "value": 97.0,
+            "shap": -1.1095709800720215,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__sbp__last",
+            "value": 132.0,
+            "shap": -0.8475242853164673,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__map__last",
+            "value": 95.0,
+            "shap": -0.6748020648956299,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__resp_rate__last",
+            "value": 17.0,
+            "shap": -0.6146636009216309,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__creatinine__max",
+            "value": 2.9,
+            "shap": 0.5509200692176819,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__spo2__max",
+            "value": 97.0,
+            "shap": -0.5090672373771667,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__heart_rate__max",
+            "value": 82.0,
+            "shap": -0.4925408363342285,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__heart_rate__min",
+            "value": 82.0,
+            "shap": -0.45458588004112244,
+            "group": "physiology"
+          },
+          {
+            "feature": "phys__bilirubin__max",
+            "value": 0.7,
+            "shap": -0.4441867768764496,
+            "group": "physiology"
+          }
+        ],
+        "units": "logit",
+        "top_k": 10
+      },
+      "baselines": {
+        "qsofa": 0,
+        "qsofa_flag": false,
+        "news2": 0,
+        "news2_risk": "low"
+      }
+    }
+  }
+]

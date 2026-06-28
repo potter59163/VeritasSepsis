@@ -1,0 +1,191 @@
+"""
+Sepsis-3 labeling — SOFA score, suspected infection, and onset time.
+
+Implements the operational definition committed in CLAUDE.md §1.4 with the exact
+thresholds from research/REFERENCE.md §1 (Singer 2016 / MIT-LCP / PhysioNet 2019).
+
+This module operates on the canonical hourly intermediate
+([stay_id, hour, variable, value]) + the events table ([stay_id, hour,
+event_type]). It is the REAL-DATA label generator; for the synthetic cohorts the
+generator already provides a ground-truth onset, so here we (a) provide the
+real-data path and (b) validate our SOFA/onset logic against that ground truth.
+
+Simplifications for the synthetic/demo path (documented, not hidden):
+  • Respiration uses SpO2/FiO2 as a PaO2/FiO2 surrogate and is CAPPED AT 2
+    because no mechanical-ventilation flag is generated (REFERENCE.md §1.1).
+  • Cardiovascular uses MAP only (no vasopressor stream) → max subscore 1.
+  • Renal uses creatinine only (no urine output).
+These caps are conservative; they only make labeling HARDER, never leak signal.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from research import config as C
+
+
+# ─────────────────────────────────────────────────────────────
+# SOFA sub-scores (each 0–4) — vectorised over a pandas Series
+# ─────────────────────────────────────────────────────────────
+def sofa_respiration(spo2: pd.Series, fio2: pd.Series, ventilated: pd.Series | None = None) -> pd.Series:
+    sf = spo2 / fio2.replace(0, np.nan)          # SpO2/FiO2 surrogate for PaO2/FiO2
+    score = pd.Series(0, index=spo2.index, dtype="float")
+    score = score.mask(sf < 512, 1)
+    score = score.mask(sf < 357, 2)
+    if ventilated is not None:
+        score = score.mask((sf < 214) & ventilated, 3)
+        score = score.mask((sf < 89) & ventilated, 4)
+    return score.fillna(0)
+
+
+def sofa_coagulation(platelet: pd.Series) -> pd.Series:
+    s = pd.Series(0, index=platelet.index, dtype="float")
+    s = s.mask(platelet < 150, 1)
+    s = s.mask(platelet < 100, 2)
+    s = s.mask(platelet < 50, 3)
+    s = s.mask(platelet < 20, 4)
+    return s
+
+
+def sofa_liver(bilirubin: pd.Series) -> pd.Series:
+    s = pd.Series(0, index=bilirubin.index, dtype="float")
+    s = s.mask(bilirubin >= 1.2, 1)
+    s = s.mask(bilirubin >= 2.0, 2)
+    s = s.mask(bilirubin >= 6.0, 3)
+    s = s.mask(bilirubin >= 12.0, 4)
+    return s
+
+
+def sofa_cardiovascular(mean_bp: pd.Series, vasopressor: pd.Series | None = None) -> pd.Series:
+    s = pd.Series(0, index=mean_bp.index, dtype="float")
+    s = s.mask(mean_bp < 70, 1)
+    if vasopressor is not None:                  # any vasopressor -> >=2 (MIT-LCP simplification)
+        s = s.mask(vasopressor > 0, 2)
+    return s
+
+
+def sofa_cns(gcs: pd.Series) -> pd.Series:
+    s = pd.Series(0, index=gcs.index, dtype="float")
+    s = s.mask(gcs <= 14, 1)
+    s = s.mask(gcs <= 12, 2)
+    s = s.mask(gcs <= 9, 3)
+    s = s.mask(gcs < 6, 4)
+    return s
+
+
+def sofa_renal(creatinine: pd.Series, urine_output: pd.Series | None = None) -> pd.Series:
+    s = pd.Series(0, index=creatinine.index, dtype="float")
+    s = s.mask(creatinine >= 1.2, 1)
+    s = s.mask(creatinine >= 2.0, 2)
+    s = s.mask(creatinine >= 3.5, 3)
+    s = s.mask(creatinine >= 5.0, 4)
+    return s
+
+
+# ─────────────────────────────────────────────────────────────
+# Hourly SOFA per stay (carry-forward; default to normal/0)
+# ─────────────────────────────────────────────────────────────
+def hourly_sofa(hourly: pd.DataFrame, stays: pd.DataFrame) -> pd.DataFrame:
+    """Returns a dense [stay_id, hour, sofa] frame."""
+    needed = ["spo2", "fio2", "platelet", "bilirubin", "map", "gcs", "creatinine"]
+    wide = (hourly[hourly["variable"].isin(needed)]
+            .pivot_table(index=["stay_id", "hour"], columns="variable", values="value"))
+
+    # dense hour grid per stay, carry forward last observed value within stay
+    los = stays.set_index("stay_id")["los_hours"]
+    sid = np.repeat(los.index.values, los.values)
+    hour = np.concatenate([np.arange(n) for n in los.values])
+    grid = pd.DataFrame({"stay_id": sid, "hour": hour}).set_index(["stay_id", "hour"])
+    wide = grid.join(wide)
+    wide = wide.groupby(level="stay_id").ffill()
+
+    # physiological defaults (normal) when never measured
+    defaults = {"spo2": 98, "fio2": 0.21, "platelet": 250, "bilirubin": 0.7,
+                "map": 90, "gcs": 15, "creatinine": 0.9}
+    for col, d in defaults.items():
+        if col not in wide:
+            wide[col] = d
+        wide[col] = wide[col].fillna(d)
+
+    sofa = (sofa_respiration(wide["spo2"], wide["fio2"])
+            + sofa_coagulation(wide["platelet"])
+            + sofa_liver(wide["bilirubin"])
+            + sofa_cardiovascular(wide["map"])
+            + sofa_cns(wide["gcs"])
+            + sofa_renal(wide["creatinine"]))
+    out = sofa.rename("sofa").reset_index()
+    return out
+
+
+# ─────────────────────────────────────────────────────────────
+# Suspected infection + onset
+# ─────────────────────────────────────────────────────────────
+def suspected_infection_hour(events: pd.DataFrame) -> pd.Series:
+    """Earliest valid culture+antibiotic pairing per stay (hours).
+
+    antibiotic-first -> culture within +24h; culture-first -> antibiotic within +72h.
+    Returns Series indexed by stay_id (hour of the earlier event); missing if none.
+    """
+    out = {}
+    for sid, g in events.groupby("stay_id"):
+        cults = sorted(g.loc[g.event_type == "culture", "hour"].tolist())
+        abx = sorted(g.loc[g.event_type == "antibiotic", "hour"].tolist())
+        best = None
+        for c in cults:
+            for a in abx:
+                if a <= c and (c - a) <= C.SUSPICION_ANTIBIOTIC_THEN_CULTURE_H:
+                    best = min(best, a) if best is not None else a
+                elif a >= c and (a - c) <= C.SUSPICION_CULTURE_THEN_ANTIBIOTIC_H:
+                    best = min(best, c) if best is not None else c
+        if best is not None:
+            out[sid] = best
+    return pd.Series(out, name="suspicion_hour")
+
+
+def label_sepsis(hourly: pd.DataFrame, events: pd.DataFrame, stays: pd.DataFrame,
+                 sofa_window_h: int = 24) -> pd.DataFrame:
+    """Compute Sepsis-3 onset per stay (real-data path).
+
+    Onset = earliest hour where total SOFA >= SOFA_DELTA_THRESHOLD (baseline 0)
+    that co-occurs with suspected infection within [-48h, +24h] of suspicion.
+    Returns [stay_id, predicted_sepsis, predicted_onset_hour].
+    """
+    sofa = hourly_sofa(hourly, stays)
+    susp = suspected_infection_hour(events)
+
+    rows = []
+    for sid, g in sofa.groupby("stay_id"):
+        s_hour = susp.get(sid, np.nan)
+        onset = -1
+        if not np.isnan(s_hour):
+            lo, hi = s_hour - 48, s_hour + C.SUSPICION_ANTIBIOTIC_THEN_CULTURE_H
+            cand = g[(g.hour >= lo) & (g.hour <= hi) & (g.sofa >= C.SOFA_DELTA_THRESHOLD)]
+            if len(cand):
+                onset = int(cand.hour.min())
+        rows.append({"stay_id": sid, "predicted_sepsis": int(onset >= 0),
+                     "predicted_onset_hour": onset})
+    return pd.DataFrame(rows)
+
+
+def _validate():
+    """Sanity-check the labeler against the synthetic ground-truth onset."""
+    for ds in (C.INTERNAL_DATASET, C.EXTERNAL_DATASET):
+        ddir = C.GENERATED_DIR / ds
+        stays = pd.read_csv(ddir / "stays.csv")
+        hourly = pd.read_csv(ddir / "hourly.csv")
+        events = pd.read_csv(ddir / "events.csv")
+        pred = label_sepsis(hourly, events, stays)
+        m = stays.merge(pred, on="stay_id")
+        tp = ((m.sepsis == 1) & (m.predicted_sepsis == 1)).sum()
+        fn = ((m.sepsis == 1) & (m.predicted_sepsis == 0)).sum()
+        fp = ((m.sepsis == 0) & (m.predicted_sepsis == 1)).sum()
+        recall = tp / max(1, tp + fn)
+        sep = m[(m.sepsis == 1) & (m.predicted_sepsis == 1)]
+        onset_err = (sep.predicted_onset_hour - sep.onset_hour).abs().median()
+        print(f"{ds}: recall(septic)={recall:.2f}  TP={tp} FN={fn} FP={fp}  "
+              f"median|onset_err|={onset_err:.1f}h")
+
+
+if __name__ == "__main__":
+    _validate()

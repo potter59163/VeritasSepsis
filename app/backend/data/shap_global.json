@@ -1,0 +1,268 @@
+{
+  "models": {
+    "physio_only": {
+      "feature_set": "A_physio",
+      "process_reliance_ratio": 0.0,
+      "auroc_drop_pct": 2.8372358955501458,
+      "top_features": [
+        {
+          "feature": "phys__spo2__last",
+          "mean_abs_shap": 1.5002784729003906,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__temperature__last",
+          "mean_abs_shap": 1.267167091369629,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__resp_rate__last",
+          "mean_abs_shap": 0.6513481736183167,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__spo2__max",
+          "mean_abs_shap": 0.5291156768798828,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__temperature__min",
+          "mean_abs_shap": 0.5077933073043823,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__sbp__last",
+          "mean_abs_shap": 0.4988454282283783,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__heart_rate__last",
+          "mean_abs_shap": 0.4870266914367676,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__temperature__max",
+          "mean_abs_shap": 0.425629198551178,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__map__last",
+          "mean_abs_shap": 0.4134550392627716,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__heart_rate__max",
+          "mean_abs_shap": 0.39476436376571655,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__heart_rate__min",
+          "mean_abs_shap": 0.3646618127822876,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__bilirubin__last",
+          "mean_abs_shap": 0.3278932571411133,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__resp_rate__min",
+          "mean_abs_shap": 0.32308849692344666,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__spo2__min",
+          "mean_abs_shap": 0.31591299176216125,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__lactate__max",
+          "mean_abs_shap": 0.29523611068725586,
+          "group": "physiology"
+        }
+      ]
+    },
+    "obsproc_only": {
+      "feature_set": "B_obs",
+      "process_reliance_ratio": 1.0,
+      "auroc_drop_pct": 27.315842818747825,
+      "top_features": [
+        {
+          "feature": "obs__heart_rate__count",
+          "mean_abs_shap": 1.3390995264053345,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__spo2__count",
+          "mean_abs_shap": 1.0274099111557007,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__resp_rate__count",
+          "mean_abs_shap": 0.8938133716583252,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__sbp__count",
+          "mean_abs_shap": 0.8895241618156433,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__map__count",
+          "mean_abs_shap": 0.8319838643074036,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__dbp__count",
+          "mean_abs_shap": 0.8138340711593628,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__platelet__interval",
+          "mean_abs_shap": 0.5392578840255737,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__bilirubin__interval",
+          "mean_abs_shap": 0.45825186371803284,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__creatinine__interval",
+          "mean_abs_shap": 0.4429410994052887,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__temperature__count",
+          "mean_abs_shap": 0.4225551187992096,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__wbc__interval",
+          "mean_abs_shap": 0.39714083075523376,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__temperature__interval",
+          "mean_abs_shap": 0.3297245502471924,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__heart_rate__interval",
+          "mean_abs_shap": 0.3155476748943329,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__map__interval",
+          "mean_abs_shap": 0.29940226674079895,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__spo2__interval",
+          "mean_abs_shap": 0.29020199179649353,
+          "group": "observation"
+        }
+      ]
+    },
+    "combined": {
+      "feature_set": "AB_combined",
+      "process_reliance_ratio": 0.4438683515966765,
+      "auroc_drop_pct": 6.429091168614022,
+      "top_features": [
+        {
+          "feature": "phys__spo2__last",
+          "mean_abs_shap": 1.1948871612548828,
+          "group": "physiology"
+        },
+        {
+          "feature": "obs__heart_rate__count",
+          "mean_abs_shap": 1.1034778356552124,
+          "group": "observation"
+        },
+        {
+          "feature": "phys__temperature__last",
+          "mean_abs_shap": 0.8794952034950256,
+          "group": "physiology"
+        },
+        {
+          "feature": "obs__spo2__count",
+          "mean_abs_shap": 0.7932175993919373,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__resp_rate__count",
+          "mean_abs_shap": 0.7105263471603394,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__dbp__count",
+          "mean_abs_shap": 0.6923730969429016,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__sbp__count",
+          "mean_abs_shap": 0.6699475646018982,
+          "group": "observation"
+        },
+        {
+          "feature": "obs__map__count",
+          "mean_abs_shap": 0.5952914953231812,
+          "group": "observation"
+        },
+        {
+          "feature": "phys__resp_rate__last",
+          "mean_abs_shap": 0.5337107181549072,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__creatinine__last",
+          "mean_abs_shap": 0.49846574664115906,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__sbp__last",
+          "mean_abs_shap": 0.46731698513031006,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__heart_rate__last",
+          "mean_abs_shap": 0.400797039270401,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__spo2__max",
+          "mean_abs_shap": 0.34173905849456787,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__map__last",
+          "mean_abs_shap": 0.2924199402332306,
+          "group": "physiology"
+        },
+        {
+          "feature": "phys__wbc__last",
+          "mean_abs_shap": 0.2842448055744171,
+          "group": "physiology"
+        }
+      ]
+    }
+  },
+  "rq4": [
+    {
+      "model": "physio_only",
+      "process_reliance_ratio": 0.0,
+      "auroc_drop_pct": 2.8372358955501458
+    },
+    {
+      "model": "obsproc_only",
+      "process_reliance_ratio": 1.0,
+      "auroc_drop_pct": 27.315842818747825
+    },
+    {
+      "model": "combined",
+      "process_reliance_ratio": 0.4438683515966765,
+      "auroc_drop_pct": 6.429091168614022
+    }
+  ],
+  "rq4_correlation": 0.9484184456821867
+}
