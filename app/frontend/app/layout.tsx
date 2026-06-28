@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Fraunces, Hanken_Grotesk, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Nav } from "@/components/Nav";
+import { BackendProvider } from "@/components/backend";
+import { LanguageProvider } from "@/lib/i18n";
+import { Footer } from "@/components/Footer";
 
 const display = Fraunces({
   subsets: ["latin"],
@@ -31,29 +34,18 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
+    <html className={`${display.variable} ${sans.variable} ${mono.variable}`}>
       <body className="grain min-h-screen">
-        <div className="relative z-[2]">
-          <Nav />
-          <main>{children}</main>
-          <Footer />
-        </div>
+        <LanguageProvider>
+          <BackendProvider>
+            <div className="relative z-[2]">
+              <Nav />
+              <main>{children}</main>
+              <Footer />
+            </div>
+          </BackendProvider>
+        </LanguageProvider>
       </body>
     </html>
-  );
-}
-
-function Footer() {
-  return (
-    <footer className="mx-auto mt-24 max-w-7xl px-6 pb-12">
-      <div className="hairline pt-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-bone-faint">
-          VeritasSepsis · TICTA 2026 · Decision support — not a diagnosis
-        </p>
-        <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-bone-faint">
-          MIMIC-IV ↔ eICU · Synthetic demonstration data · No real patient records
-        </p>
-      </div>
-    </footer>
   );
 }

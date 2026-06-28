@@ -8,31 +8,33 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // LIGHT THEME — token names kept so existing classes flip automatically.
+        // "ink" = surfaces (900 = page paper … 400 = border); "bone" = text.
         ink: {
-          900: "#070a0f",
-          800: "#0b0f16",
-          700: "#11161f",
-          600: "#171d28",
-          500: "#1e2632",
-          400: "#2a3340",
+          900: "#f4f2ea",   // page background (warm paper)
+          800: "#ffffff",   // card surface
+          700: "#efece2",   // input well / subtle surface
+          600: "#e7e3d6",   // track / faint fill
+          500: "#ded9ca",
+          400: "#d6d1c1",   // hairline / border
         },
         bone: {
-          DEFAULT: "#e9e4d6",
-          dim: "#b6b1a3",
-          faint: "#7d7a70",
+          DEFAULT: "#1a202b",  // primary text (near-black ink)
+          dim: "#515863",
+          faint: "#878d96",
         },
         veritas: {            // honest / stable / trustworthy
-          DEFAULT: "#48d6b6",
-          deep: "#1f8f78",
-          glow: "#7ff0d8",
+          DEFAULT: "#0f9b82",  // deep teal — readable on white
+          deep: "#0b7665",
+          glow: "#5fd3bb",
         },
         deceit: {             // the cheat / collapse / alarm
-          DEFAULT: "#f0623a",
+          DEFAULT: "#df5320",  // deep orange-red
           deep: "#b53c1f",
-          glow: "#ff8a63",
+          glow: "#f0623a",
         },
         amber: {
-          DEFAULT: "#e8a73c",
+          DEFAULT: "#bb7d10",
         },
       },
       fontFamily: {

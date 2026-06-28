@@ -51,8 +51,8 @@ export function MetricDropBars({
   internal, external, max = 1, format = (x: number) => x.toFixed(3), invertGood = false,
 }: { internal: number; external: number; max?: number; format?: (x: number) => string; invertGood?: boolean }) {
   const bars = [
-    { label: "MIMIC", v: internal, color: "#48d6b6" },
-    { label: "eICU", v: external, color: "#f0623a" },
+    { label: "MIMIC", v: internal, color: "#0f9b82" },
+    { label: "eICU", v: external, color: "#df5320" },
   ];
   return (
     <div className="flex h-full items-end gap-4">

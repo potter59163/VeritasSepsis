@@ -6,7 +6,7 @@
   --font-display: "Fraunces", Georgia, serif;
   --font-sans: "Hanken Grotesk", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
-  --grid-line: rgba(233, 228, 214, 0.045);
+  --grid-line: rgba(26, 32, 43, 0.05);
 }
 
 @layer base {
@@ -19,25 +19,25 @@
     background-image:
       linear-gradient(var(--grid-line) 1px, transparent 1px),
       linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
-      radial-gradient(1200px 600px at 78% -8%, rgba(72, 214, 182, 0.08), transparent 60%),
-      radial-gradient(900px 500px at 8% 108%, rgba(240, 98, 58, 0.06), transparent 60%);
+      radial-gradient(1200px 600px at 78% -8%, rgba(15, 155, 130, 0.10), transparent 60%),
+      radial-gradient(900px 500px at 8% 108%, rgba(223, 83, 32, 0.07), transparent 60%);
     background-size: 44px 44px, 44px 44px, 100% 100%, 100% 100%;
     background-attachment: fixed;
   }
-  ::selection { background: rgba(72, 214, 182, 0.25); }
+  ::selection { background: rgba(15, 155, 130, 0.18); }
 }
 
 @layer components {
   /* instrument panel card */
   .panel {
-    @apply relative rounded-xl border border-ink-400/70 bg-ink-800/70 backdrop-blur-sm;
-    box-shadow: 0 1px 0 rgba(233,228,214,0.04) inset, 0 24px 60px -30px rgba(0,0,0,0.8);
+    @apply relative rounded-xl border border-ink-400/80 bg-ink-800/80 backdrop-blur-sm;
+    box-shadow: 0 1px 2px rgba(26,32,43,0.04), 0 14px 34px -20px rgba(26,32,43,0.18);
   }
   .panel-pad { @apply p-6 md:p-7; }
 
   /* mono instrument label */
   .label {
-    @apply font-mono text-[10.5px] uppercase tracking-[0.22em] text-bone-faint;
+    @apply font-mono text-[11px] uppercase tracking-[0.18em] text-bone-dim;
   }
   .label-veritas { @apply font-mono text-[10.5px] uppercase tracking-[0.22em] text-veritas; }
   .label-deceit  { @apply font-mono text-[10.5px] uppercase tracking-[0.22em] text-deceit; }
@@ -84,6 +84,18 @@
   70% { box-shadow: 0 0 0 12px rgba(72,214,182,0); }
   100% { box-shadow: 0 0 0 0 rgba(72,214,182,0); }
 }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes toast-in {
+  0% { opacity: 0; transform: translateY(16px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.spinner {
+  border-radius: 9999px;
+  border: 2px solid rgba(233, 228, 214, 0.18);
+  border-top-color: currentColor;
+  animation: spin 0.7s linear infinite;
+}
 
 /* grain overlay */
 .grain::before {
@@ -92,7 +104,7 @@
   inset: 0;
   pointer-events: none;
   z-index: 1;
-  opacity: 0.035;
+  opacity: 0.02;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
