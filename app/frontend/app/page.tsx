@@ -24,7 +24,7 @@ export default function Home() {
 
         <h1 className="max-w-4xl font-display text-[40px] leading-[1.05] tracking-tight text-bone md:text-[64px]">
           {t("home.h1a")} <span className="italic text-veritas">{t("home.h1patient")}</span>
-          <span className="text-bone-faint"> — </span>
+          <span className="text-bone-faint">{t("home.h1sep")}</span>
           <br className="hidden md:block" />
           {t("home.h1b")} <span className="italic text-deceit">{t("home.h1chart")}</span>?
         </h1>

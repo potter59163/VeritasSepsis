@@ -19,7 +19,7 @@ export function featureLabel(col: string): string {
   const name = pretty[varName] || v;
   if (kind === "obs") {
     const k: Record<string, string> = { count: "measurement freq.", interval: "time since measured", missing: "not measured" };
-    return `${name} — ${k[agg] || agg}`;
+    return `${name} · ${k[agg] || agg}`;
   }
   return `${name} (${agg})`;
 }
