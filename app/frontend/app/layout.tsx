@@ -1,21 +1,20 @@
 import type { Metadata } from "next";
-import { Fraunces, Hanken_Grotesk, JetBrains_Mono } from "next/font/google";
+import { Kanit, Noto_Sans_Thai, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { BackendProvider } from "@/components/backend";
 import { LanguageProvider } from "@/lib/i18n";
 import { Footer } from "@/components/Footer";
 
-const display = Fraunces({
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-  axes: ["opsz"],
+const display = Kanit({
+  subsets: ["latin", "thai"],
+  weight: ["500", "600", "700"],
   variable: "--font-display",
   display: "swap",
 });
-const sans = Hanken_Grotesk({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+const sans = Noto_Sans_Thai({
+  subsets: ["latin", "thai"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
   display: "swap",
 });
@@ -27,18 +26,18 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "VeritasSepsis — Explainable Sepsis Early-Warning & Cross-Hospital Trust",
+  title: "VeritasSepsis: เช็กความเสี่ยง sepsis ล่วงหน้า 6 ชั่วโมง",
   description:
-    "Predicts sepsis 6 hours early, explains every alert, and proves whether the model can be trusted when it moves to another hospital.",
+    "กรอกอาการคนไข้ กดปุ่มเดียว รู้ความเสี่ยง sepsis ล่วงหน้า 6 ชั่วโมง พร้อมเหตุผลที่เข้าใจง่าย",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html className={`${display.variable} ${sans.variable} ${mono.variable}`}>
-      <body className="grain min-h-screen">
+      <body className="min-h-screen bg-cream text-bone font-sans">
         <LanguageProvider>
           <BackendProvider>
-            <div className="relative z-[2]">
+            <div className="relative">
               <Nav />
               <main>{children}</main>
               <Footer />

@@ -2,12 +2,6 @@ export const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;
 export const f3 = (x: number) => x.toFixed(3);
 export const f4 = (x: number) => x.toFixed(4);
 
-export function riskBand(p: number): { label: string; tone: "ok" | "watch" | "alarm" } {
-  if (p >= 0.5) return { label: "High risk", tone: "alarm" };
-  if (p >= 0.2) return { label: "Elevated", tone: "watch" };
-  return { label: "Low risk", tone: "ok" };
-}
-
 // human label for a feature column like phys__heart_rate__last
 export function featureLabel(col: string): string {
   const [kind, varName, agg] = col.split("__");

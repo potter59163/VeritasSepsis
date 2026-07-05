@@ -3,16 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 
 export function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <div className="label-veritas mb-3">{children}</div>;
+  return <div className="eyebrow mb-3">{children}</div>;
 }
 
-export function Tag({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "neutral" | "veritas" | "deceit" }) {
+export function Tag({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "neutral" | "veritas" | "deceit" | "sun" }) {
   const c =
-    tone === "veritas" ? "border-veritas/40 text-veritas bg-veritas/5"
-    : tone === "deceit" ? "border-deceit/40 text-deceit bg-deceit/5"
-    : "border-ink-400/70 text-bone-dim bg-ink-700/50";
+    tone === "veritas" ? "border-mint/40 text-mint-deep bg-mint-soft"
+    : tone === "deceit" ? "border-coral/40 text-coral-deep bg-coral-soft"
+    : tone === "sun" ? "border-sun/40 text-sun bg-sun-soft"
+    : "border-ink-400/70 text-bone-dim bg-white";
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] ${c}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-pill border px-3 py-1 font-display text-[12px] font-semibold ${c}`}>
       {children}
     </span>
   );

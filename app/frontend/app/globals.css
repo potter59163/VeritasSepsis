@@ -3,10 +3,9 @@
 @tailwind utilities;
 
 :root {
-  --font-display: "Fraunces", Georgia, serif;
-  --font-sans: "Hanken Grotesk", system-ui, sans-serif;
+  --font-display: "Kanit", sans-serif;
+  --font-sans: "Noto Sans Thai", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
-  --grid-line: rgba(26, 32, 43, 0.05);
 }
 
 @layer base {
@@ -15,76 +14,99 @@
     text-rendering: optimizeLegibility;
   }
   body {
-    @apply bg-ink-900 text-bone font-sans;
+    @apply bg-cream text-bone;
     background-image:
-      linear-gradient(var(--grid-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
-      radial-gradient(1200px 600px at 78% -8%, rgba(15, 155, 130, 0.10), transparent 60%),
-      radial-gradient(900px 500px at 8% 108%, rgba(223, 83, 32, 0.07), transparent 60%);
-    background-size: 44px 44px, 44px 44px, 100% 100%, 100% 100%;
+      radial-gradient(900px 480px at 85% -10%, rgba(15,163,131,0.08), transparent 60%),
+      radial-gradient(700px 420px at 4% 100%, rgba(219,154,31,0.07), transparent 60%);
     background-attachment: fixed;
   }
-  ::selection { background: rgba(15, 155, 130, 0.18); }
+  ::selection { background: rgba(15, 163, 131, 0.2); }
 }
 
 @layer components {
-  /* instrument panel card */
-  .panel {
-    @apply relative rounded-xl border border-ink-400/80 bg-ink-800/80 backdrop-blur-sm;
-    box-shadow: 0 1px 2px rgba(26,32,43,0.04), 0 14px 34px -20px rgba(26,32,43,0.18);
+  /* soft rounded card, the base building block everywhere */
+  .card {
+    @apply relative rounded-xl2 border border-ink-400/70 bg-cream-card shadow-card;
   }
-  .panel-pad { @apply p-6 md:p-7; }
+  .card-pad { @apply p-6 md:p-7; }
 
-  /* mono instrument label */
+  /* eyebrow / small label text */
+  .eyebrow {
+    @apply font-display text-[13px] font-semibold uppercase tracking-wide text-mint;
+  }
   .label {
-    @apply font-mono text-[11px] uppercase tracking-[0.18em] text-bone-dim;
+    @apply font-sans text-[12.5px] font-medium text-bone-dim;
   }
-  .label-veritas { @apply font-mono text-[10.5px] uppercase tracking-[0.22em] text-veritas; }
-  .label-deceit  { @apply font-mono text-[10.5px] uppercase tracking-[0.22em] text-deceit; }
 
-  /* big readout number */
   .readout { @apply font-mono tabular-nums tracking-tight; }
+  .hairline { @apply border-t border-ink-400/70; }
 
-  .hairline { @apply border-t border-ink-400/60; }
-
-  .pill {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-ink-400/70
-           bg-ink-700/60 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-bone-dim;
+  /* pill chip: used for tags, example-case buttons, badges */
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-pill border border-ink-400/70
+           bg-white px-3.5 py-1.5 text-sm text-bone-dim transition-all duration-200;
+  }
+  .chip-active {
+    @apply border-mint/50 bg-mint-soft text-mint-deep;
   }
 
+  /* big friendly pill buttons */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5
-           font-mono text-xs uppercase tracking-[0.16em] transition-all duration-200;
+    @apply inline-flex items-center justify-center gap-2 rounded-pill px-5 py-3
+           font-display text-[15px] font-semibold transition-all duration-200 active:scale-[0.98];
   }
   .btn-primary {
-    @apply border-veritas/40 bg-veritas/10 text-veritas hover:bg-veritas/20 hover:border-veritas/70;
+    /* mint-deep (not mint) so white text clears WCAG AA — 5.27:1 vs 3.19:1 */
+    @apply bg-mint-deep text-white shadow-mint-glow hover:brightness-110;
   }
   .btn-ghost {
-    @apply border-ink-400/70 text-bone-dim hover:text-bone hover:border-ink-400;
+    @apply border-2 border-ink-400 bg-white text-bone hover:border-mint/50 hover:text-mint-deep;
+  }
+  .btn-sm { @apply px-4 py-2 text-sm; }
+
+  /* rounded input well */
+  .field {
+    @apply w-full rounded-xl2 border-2 border-ink-400 bg-cream-well px-4 py-2.5
+           font-mono text-[15px] text-bone outline-none transition-colors
+           focus:border-mint/60 focus:bg-white;
   }
 
   .link-underline {
-    @apply relative after:absolute after:left-0 after:-bottom-0.5 after:h-px after:w-0
-           after:bg-veritas after:transition-all after:duration-300 hover:after:w-full;
+    @apply relative after:absolute after:left-0 after:-bottom-0.5 after:h-[2.5px] after:w-0
+           after:rounded-full after:bg-mint after:transition-all after:duration-300 hover:after:w-full;
+  }
+
+  /* floating pill header: drifts down into place on load, settles with a soft bounce */
+  .nav-float {
+    animation: float-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
-/* keyframes declared explicitly so raw-CSS / inline `animation:` references
-   always resolve (Tailwind only emits its config keyframes when the matching
-   animate-* utility class is used). */
+.stagger > * { opacity: 0; animation: rise 0.55s cubic-bezier(0.2,0.7,0.2,1) both; }
+.stagger > *:nth-child(1) { animation-delay: 0.04s; }
+.stagger > *:nth-child(2) { animation-delay: 0.10s; }
+.stagger > *:nth-child(3) { animation-delay: 0.16s; }
+.stagger > *:nth-child(4) { animation-delay: 0.22s; }
+.stagger > *:nth-child(5) { animation-delay: 0.28s; }
+.stagger > *:nth-child(6) { animation-delay: 0.34s; }
+
 @keyframes rise {
-  0% { opacity: 0; transform: translateY(14px); }
+  0% { opacity: 0; transform: translateY(12px); }
   100% { opacity: 1; transform: translateY(0); }
 }
-@keyframes draw {
-  to { stroke-dashoffset: 0; }
+@keyframes pop {
+  0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
 }
-@keyframes pulse-ring {
-  0% { box-shadow: 0 0 0 0 rgba(72,214,182,0.4); }
-  70% { box-shadow: 0 0 0 12px rgba(72,214,182,0); }
-  100% { box-shadow: 0 0 0 0 rgba(72,214,182,0); }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes float-in {
+  0% { opacity: 0; transform: translateY(-22px) scale(0.96); }
+  60% { opacity: 1; transform: translateY(4px) scale(1.005); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+@keyframes wiggle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes toast-in {
   0% { opacity: 0; transform: translateY(16px) scale(0.98); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
@@ -92,29 +114,10 @@
 
 .spinner {
   border-radius: 9999px;
-  border: 2px solid rgba(233, 228, 214, 0.18);
+  border: 2.5px solid rgba(33,54,49,0.15);
   border-top-color: currentColor;
   animation: spin 0.7s linear infinite;
 }
-
-/* grain overlay */
-.grain::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 1;
-  opacity: 0.02;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-.stagger > * { opacity: 0; animation: rise 0.7s cubic-bezier(0.2,0.7,0.2,1) both; }
-.stagger > *:nth-child(1) { animation-delay: 0.05s; }
-.stagger > *:nth-child(2) { animation-delay: 0.13s; }
-.stagger > *:nth-child(3) { animation-delay: 0.21s; }
-.stagger > *:nth-child(4) { animation-delay: 0.29s; }
-.stagger > *:nth-child(5) { animation-delay: 0.37s; }
-.stagger > *:nth-child(6) { animation-delay: 0.45s; }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
