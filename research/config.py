@@ -7,6 +7,7 @@ never hard-code thresholds in modules.
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 # ─────────────────────────────────────────────────────────────
@@ -25,11 +26,24 @@ GENERATED_DIR = DATA_DIR / "generated"          # synthetic cohorts (gitignored)
 ARTIFACTS_DIR = RESEARCH_DIR / "artifacts"      # trained models (gitignored)
 OUTPUTS_DIR = RESEARCH_DIR / "outputs"          # figures, metrics (gitignored)
 
+# Real (deidentified) PhysioNet extractions land here after extract_mimic.py /
+# extract_eicu.py run — same canonical stays/hourly/events schema as GENERATED_DIR,
+# never committed (contains real, if small-sample, patient data — see .gitignore).
+REAL_DEMO_DIR = DATA_DIR / "real_demo"
+
+# Which cohort source build_features._load() reads from. Defaults to the
+# synthetic cohorts so nothing changes for existing runs; set the env var to
+# switch to the real PhysioNet demo extractions once extract_mimic.py /
+# extract_eicu.py have been run. This is the ONLY switch needed — every
+# downstream stage (labeling, features, train, validate, SHAP) is unchanged.
+DATA_SOURCE = os.environ.get("VERITAS_DATA_SOURCE", "generated")  # "generated" | "real_demo"
+ACTIVE_DATA_DIR = GENERATED_DIR if DATA_SOURCE == "generated" else REAL_DEMO_DIR
+
 # Where the pipeline exports results for the product to ship with.
 # These ARE committed — they are aggregate numbers, never patient rows.
 APP_DATA_DIR = PROJECT_DIR / "app" / "backend" / "data"
 
-for _d in (GENERATED_DIR, ARTIFACTS_DIR, OUTPUTS_DIR, APP_DATA_DIR):
+for _d in (GENERATED_DIR, REAL_DEMO_DIR, ARTIFACTS_DIR, OUTPUTS_DIR, APP_DATA_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
 # ─────────────────────────────────────────────────────────────

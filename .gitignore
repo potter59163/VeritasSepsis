@@ -7,6 +7,10 @@
 data/real/
 data/mimic/
 data/eicu/
+research/data/mimic_demo/
+research/data/eicu_demo/
+research/data/_archives/
+research/data/real_demo/
 *.physionet
 *.dua
 **/credentialed/**
@@ -15,6 +19,8 @@ data/eicu/
 research/data/generated/
 research/artifacts/
 research/outputs/
+research/artifacts_real_demo/
+research/outputs_real_demo/
 app/backend/artifacts/
 *.pkl
 *.joblib

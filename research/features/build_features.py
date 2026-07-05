@@ -28,7 +28,7 @@ META_COLS = ["stay_id", "hour", "dataset", "hospital_id",
 
 
 def _load(dataset: str):
-    ddir = C.GENERATED_DIR / dataset
+    ddir = C.ACTIVE_DATA_DIR / dataset
     stays = pd.read_csv(ddir / "stays.csv")
     hourly = pd.read_csv(ddir / "hourly.csv")
     return stays, hourly
