@@ -70,3 +70,21 @@ export interface DemoCase {
   description: string;
   vitals: Record<string, number>;
 }
+
+export interface LeadTimeModel {
+  threshold: number;
+  n_septic: number;
+  n_detected: number;
+  detection_rate: number;
+  median_lead_h: number;
+  mean_lead_h: number;
+  pct_ge_6h: number;
+  histogram: Record<string, number>;
+}
+
+export interface LeadTime {
+  dataset: string;
+  horizon_h: number;
+  n_septic_test: number;
+  models: Record<string, Record<string, LeadTimeModel>>;
+}

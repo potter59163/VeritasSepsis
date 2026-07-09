@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import cheatingData from "@/data/cheating_ai.json";
 import shapData from "@/data/shap_global.json";
-import type { CheatingAi, ModelName } from "@/lib/types";
+import leadData from "@/data/lead_time.json";
+import type { CheatingAi, ModelName, LeadTime } from "@/lib/types";
 import { RocCurve, ReliabilityCurve, CurveLegend } from "@/components/charts/curves";
 import { RelianceScatter } from "@/components/charts/scatter";
 import { SectionLabel, Tag, AnimatedNumber } from "@/components/ui";
@@ -15,6 +16,7 @@ import { featureLabel, pct, f3, f4 } from "@/lib/format";
 
 const data = cheatingData as unknown as CheatingAi;
 const shap = shapData as any;
+const lead = leadData as unknown as LeadTime;
 const ORDER: ModelName[] = ["physio_only", "obsproc_only", "combined"];
 const MODEL_KEY: Record<ModelName, string> = {
   physio_only: "model.physio", obsproc_only: "model.obs", combined: "model.combined",
@@ -25,6 +27,7 @@ const SELECT_KEY: Record<ModelName, string> = {
 
 const SECTIONS: { id: string; icon: IconName; key: string }[] = [
   { id: "how", icon: "puzzle", key: "feat.how.title" },
+  { id: "lead", icon: "clock", key: "feat.lead.kicker" },
   { id: "trust", icon: "building", key: "feat.trust.kicker" },
   { id: "cheat", icon: "film", key: "feat.cheat.kicker" },
 ];
@@ -51,6 +54,7 @@ export default function FeaturesPage() {
       </nav>
 
       <HowItWorks />
+      <LeadTimeSection />
       <TrustSection />
       <CheatSection />
       <HonestNote />
@@ -75,6 +79,84 @@ function HowItWorks() {
         ))}
       </div>
     </section>
+  );
+}
+
+function LeadTimeSection() {
+  const { t } = useLang();
+  const m = lead.models.physio_only["0.2"];   // physiology model, watch-level alert
+  const MAXH = 10;
+  const bars = Array.from({ length: MAXH }, (_, i) => {
+    const h = i + 1;
+    const n = h < MAXH
+      ? (m.histogram[String(h)] ?? 0)
+      : Object.entries(m.histogram).reduce((s, [k, v]) => (+k >= MAXH ? s + v : s), 0);
+    return { h, n, plus: h === MAXH, early: h >= 6 };
+  });
+  const maxN = Math.max(...bars.map((b) => b.n), 1);
+
+  return (
+    <section id="lead" className="mb-16 scroll-mt-20">
+      <SectionLabel>{t("feat.lead.kicker")}</SectionLabel>
+      <h2 className="font-display text-2xl font-bold text-bone md:text-3xl">{t("feat.lead.title")}</h2>
+      <p className="mt-3 max-w-2xl text-bone-dim"><Rich k="feat.lead.lede" /></p>
+
+      <div className="mt-6 grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
+        <div className="card card-pad">
+          <div className="flex items-end gap-2">
+            <span className="readout text-5xl font-bold text-mint-deep">
+              <AnimatedNumber value={m.median_lead_h} decimals={0} />
+            </span>
+            <span className="mb-1.5 font-display text-lg font-semibold text-bone-dim">{t("feat.lead.hours")}</span>
+          </div>
+          <p className="label mt-1">{t("feat.lead.median")}</p>
+          <div className="hairline mt-4 grid grid-cols-3 gap-3 pt-4">
+            <MiniStat v={`${m.mean_lead_h.toFixed(1)}${t("feat.lead.h")}`} k={t("feat.lead.mean")} />
+            <MiniStat v={pct(m.detection_rate, 0)} k={t("feat.lead.detect")} />
+            <MiniStat v={pct(m.pct_ge_6h, 0)} k={t("feat.lead.early6")} />
+          </div>
+        </div>
+
+        <div className="card card-pad">
+          <div className="flex items-center"><SectionLabel>{t("feat.lead.hist.title")}</SectionLabel><Info text={t("feat.lead.hist.tip")} /></div>
+          {/* bars: each column is full-height so the % height resolves correctly */}
+          <div className="mt-5 flex h-40 items-end gap-1.5">
+            {bars.map((b) => (
+              <div key={b.h} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                <span className="readout text-[10px] font-semibold text-bone-faint">{b.n || ""}</span>
+                <div
+                  className="w-full rounded-t-md transition-all duration-700"
+                  style={{ height: `${Math.max(3, (b.n / maxN) * 88)}%`, background: b.early ? "#0FA383" : "#CFE8DF" }}
+                  title={`${b.plus ? MAXH + "+" : b.h}h · ${b.n}`}
+                />
+              </div>
+            ))}
+          </div>
+          {/* x-axis hour labels aligned under each bar */}
+          <div className="mt-1.5 flex gap-1.5">
+            {bars.map((b) => (
+              <span key={b.h} className="readout flex-1 text-center text-[10px] text-bone-faint">{b.plus ? `${MAXH}+` : b.h}</span>
+            ))}
+          </div>
+          <div className="mt-2 flex items-center justify-between">
+            <span className="label">{t("feat.lead.hist.x")}</span>
+            <span className="flex items-center gap-1.5 text-[11px] font-medium text-mint-deep">
+              <span className="h-2.5 w-2.5 rounded-full bg-mint" /> {t("feat.lead.hist.legend")}
+            </span>
+          </div>
+        </div>
+      </div>
+      <p className="mt-3 text-sm text-bone-faint">{t("feat.lead.note")}</p>
+    </section>
+  );
+}
+
+function MiniStat({ v, k }: { v: string; k: string }) {
+  return (
+    <div>
+      <div className="readout text-lg font-bold text-bone">{v}</div>
+      <div className="label mt-0.5 leading-tight">{k}</div>
+    </div>
   );
 }
 

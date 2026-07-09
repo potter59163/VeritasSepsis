@@ -1,0 +1,99 @@
+{
+  "dataset": "mimic",
+  "horizon_h": 6,
+  "n_septic_test": 80,
+  "models": {
+    "physio_only": {
+      "0.2": {
+        "threshold": 0.2,
+        "n_septic": 80,
+        "n_detected": 80,
+        "detection_rate": 1.0,
+        "median_lead_h": 6.0,
+        "mean_lead_h": 7.94,
+        "pct_ge_6h": 0.6375,
+        "histogram": {
+          "1": 2,
+          "2": 2,
+          "3": 4,
+          "4": 6,
+          "5": 15,
+          "6": 16,
+          "7": 21,
+          "8": 4,
+          "9": 1,
+          "13": 1,
+          "16": 1,
+          "19": 1,
+          "21": 1,
+          "24": 5
+        }
+      },
+      "0.5": {
+        "threshold": 0.5,
+        "n_septic": 80,
+        "n_detected": 79,
+        "detection_rate": 0.9875,
+        "median_lead_h": 6.0,
+        "mean_lead_h": 6.82,
+        "pct_ge_6h": 0.5443037974683544,
+        "histogram": {
+          "1": 4,
+          "2": 3,
+          "3": 4,
+          "4": 8,
+          "5": 17,
+          "6": 21,
+          "7": 11,
+          "8": 5,
+          "9": 1,
+          "16": 1,
+          "21": 1,
+          "24": 3
+        }
+      }
+    },
+    "combined": {
+      "0.2": {
+        "threshold": 0.2,
+        "n_septic": 80,
+        "n_detected": 80,
+        "detection_rate": 1.0,
+        "median_lead_h": 6.0,
+        "mean_lead_h": 7.08,
+        "pct_ge_6h": 0.65,
+        "histogram": {
+          "3": 1,
+          "4": 5,
+          "5": 22,
+          "6": 24,
+          "7": 20,
+          "8": 3,
+          "9": 1,
+          "13": 1,
+          "21": 1,
+          "24": 2
+        }
+      },
+      "0.5": {
+        "threshold": 0.5,
+        "n_septic": 80,
+        "n_detected": 80,
+        "detection_rate": 1.0,
+        "median_lead_h": 6.0,
+        "mean_lead_h": 6.05,
+        "pct_ge_6h": 0.525,
+        "histogram": {
+          "3": 1,
+          "4": 11,
+          "5": 26,
+          "6": 28,
+          "7": 10,
+          "8": 2,
+          "21": 1,
+          "24": 1
+        }
+      }
+    }
+  }
+}

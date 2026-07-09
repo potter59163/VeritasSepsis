@@ -53,9 +53,11 @@ def main():
     from research.validate.cross_hospital import run as validate_run
     validate_run()
 
-    print("\n[5/5] SHAP analysis + product export ...")
+    print("\n[5/5] SHAP + lead-time analysis + product export ...")
     from research.shap_analysis.shap_explain import run as shap_run
     shap_run()
+    from research.validate.lead_time import run as lead_run
+    lead_run()
     from research.export_product import export
     export()
 
