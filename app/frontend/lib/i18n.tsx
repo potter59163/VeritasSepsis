@@ -457,11 +457,13 @@ export function Rich({ k, vars }: { k: string; vars?: Record<string, string | nu
 export function LanguageToggle() {
   const { lang, setLang } = useLang();
   return (
-    <div className="flex items-center rounded-pill border border-ink-400/70 bg-white p-1 font-display text-[12px] font-semibold">
+    <div role="group" aria-label="Language" className="flex items-center rounded-pill border border-ink-400/70 bg-white p-1 font-display text-[12px] font-semibold">
       {(["en", "th"] as Lang[]).map((l) => (
         <button
           key={l}
           onClick={() => setLang(l)}
+          aria-pressed={lang === l}
+          aria-label={l === "en" ? "English" : "ภาษาไทย"}
           className={`rounded-pill px-2.5 py-1.5 transition-colors ${lang === l ? "bg-mint-soft text-mint-deep" : "text-bone-faint hover:text-bone-dim"}`}
         >
           {l === "en" ? "EN" : "ไทย"}

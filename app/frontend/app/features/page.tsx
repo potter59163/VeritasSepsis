@@ -180,7 +180,7 @@ function TrustSection() {
 
       <div className="mb-6 mt-5 flex flex-wrap gap-2">
         {ORDER.map((name) => (
-          <button key={name} onClick={() => setModel(name)} className={`chip ${model === name ? "chip-active" : ""}`}>
+          <button key={name} onClick={() => setModel(name)} aria-pressed={model === name} className={`chip ${model === name ? "chip-active" : ""}`}>
             {t(SELECT_KEY[name])}
           </button>
         ))}
@@ -403,11 +403,11 @@ function Switch({ mode, setMode, patient, patientSub, chart, chartSub }: { mode:
         className={`absolute top-1.5 bottom-1.5 w-[calc(50%-6px)] rounded-pill transition-all duration-500 ${obs ? "translate-x-[calc(100%+0px)]" : "translate-x-0"}`}
         style={{ background: obs ? "#FDEEE8" : "#E3F6EF" }}
       />
-      <button onClick={() => setMode("physio")} className={`relative z-10 flex flex-1 flex-col items-center gap-0.5 rounded-pill px-4 py-3 text-center transition-colors ${!obs ? "text-mint-deep" : "text-bone-faint"}`}>
+      <button onClick={() => setMode("physio")} aria-pressed={!obs} className={`relative z-10 flex flex-1 flex-col items-center gap-0.5 rounded-pill px-4 py-3 text-center transition-colors ${!obs ? "text-mint-deep" : "text-bone-faint"}`}>
         <span className="flex items-center gap-1.5 font-display text-sm font-bold"><Icon name="sprout" size={16} /> {patient}</span>
         <span className="text-[10px] font-medium">{patientSub}</span>
       </button>
-      <button onClick={() => setMode("obs")} className={`relative z-10 flex flex-1 flex-col items-center gap-0.5 rounded-pill px-4 py-3 text-center transition-colors ${obs ? "text-coral-deep" : "text-bone-faint"}`}>
+      <button onClick={() => setMode("obs")} aria-pressed={obs} className={`relative z-10 flex flex-1 flex-col items-center gap-0.5 rounded-pill px-4 py-3 text-center transition-colors ${obs ? "text-coral-deep" : "text-bone-faint"}`}>
         <span className="flex items-center gap-1.5 font-display text-sm font-bold"><Icon name="clipboard" size={16} /> {chart}</span>
         <span className="text-[10px] font-medium">{chartSub}</span>
       </button>

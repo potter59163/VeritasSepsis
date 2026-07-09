@@ -127,6 +127,7 @@ export default function Home() {
         <div className="flex flex-wrap gap-2">
           {cases.map((c) => (
             <button key={c.id} onClick={() => loadCase(c)}
+              aria-pressed={activeCase === c.id}
               className={`chip ${activeCase === c.id ? "chip-active" : ""}`}>
               <Icon name={CASE_ICON[c.id]} size={15} />
               <span className="font-medium">{t(`case.${c.id}.name`)}</span>

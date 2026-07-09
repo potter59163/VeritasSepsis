@@ -35,6 +35,7 @@ export function Nav() {
                   <Link
                     key={l.href}
                     href={l.href}
+                    aria-current={active ? "page" : undefined}
                     className={`flex items-center gap-1.5 rounded-pill px-3.5 py-1.5 font-display text-[13px] font-semibold transition-all sm:px-4 ${
                       active ? "bg-mint-deep text-white shadow-mint-glow" : "text-bone-dim hover:text-mint-deep"
                     }`}
