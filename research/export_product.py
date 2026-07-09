@@ -45,6 +45,8 @@ def export():
     shap = json.loads((C.OUTPUTS_DIR / "shap.json").read_text())
     lead_path = C.OUTPUTS_DIR / "lead_time.json"
     lead = json.loads(lead_path.read_text()) if lead_path.exists() else None
+    robust_path = C.OUTPUTS_DIR / "robustness.json"
+    robust = json.loads(robust_path.read_text()) if robust_path.exists() else None
 
     # 2) cross-hospital dashboard (Page 2) --------------------------------
     (out / "cross_hospital.json").write_text(json.dumps(cross, indent=2))
@@ -85,6 +87,10 @@ def export():
     if lead is not None:
         (out / "lead_time.json").write_text(json.dumps(lead, indent=2))
 
+    # 4c) robustness stress-test (graceful degradation under bad data) -----
+    if robust is not None:
+        (out / "robustness.json").write_text(json.dumps(robust, indent=2))
+
     # 5) demo cases (Page 1) — synthetic snapshots, no real patients ------
     demo = _demo_cases()
     (out / "demo_cases.json").write_text(json.dumps(demo, indent=2))
@@ -107,6 +113,8 @@ def export():
     mirror = ["cross_hospital.json", "cheating_ai.json", "shap_global.json", "demo_cases.json"]
     if lead is not None:
         mirror.append("lead_time.json")
+    if robust is not None:
+        mirror.append("robustness.json")
     for fname in mirror:
         shutil.copy(out / fname, fe_dir / fname)
 

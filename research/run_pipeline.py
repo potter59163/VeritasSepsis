@@ -60,6 +60,8 @@ def main():
     lead_run()
     from research.validate.ood import run as ood_run
     ood_run()
+    from research.validate.robustness import run as robust_run
+    robust_run()
     from research.export_product import export
     export()
 

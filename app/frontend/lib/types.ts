@@ -96,3 +96,13 @@ export interface LeadTime {
   n_septic_test: number;
   models: Record<string, Record<string, LeadTimeModel>>;
 }
+
+export interface RobustPoint { level: number; auroc: number; auprc: number; }
+
+export interface Robustness {
+  model: string;
+  n_test_rows: number;
+  prevalence: number;
+  baseline: { auroc: number; auprc: number };
+  corruptions: Record<string, RobustPoint[]>;
+}

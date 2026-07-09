@@ -5,7 +5,8 @@ import Link from "next/link";
 import cheatingData from "@/data/cheating_ai.json";
 import shapData from "@/data/shap_global.json";
 import leadData from "@/data/lead_time.json";
-import type { CheatingAi, ModelName, LeadTime } from "@/lib/types";
+import robustData from "@/data/robustness.json";
+import type { CheatingAi, ModelName, LeadTime, Robustness, RobustPoint } from "@/lib/types";
 import { RocCurve, ReliabilityCurve, CurveLegend } from "@/components/charts/curves";
 import { RelianceScatter } from "@/components/charts/scatter";
 import { SectionLabel, Tag, AnimatedNumber } from "@/components/ui";
@@ -17,6 +18,7 @@ import { featureLabel, pct, f3, f4 } from "@/lib/format";
 const data = cheatingData as unknown as CheatingAi;
 const shap = shapData as any;
 const lead = leadData as unknown as LeadTime;
+const robust = robustData as unknown as Robustness;
 const ORDER: ModelName[] = ["physio_only", "obsproc_only", "combined"];
 const MODEL_KEY: Record<ModelName, string> = {
   physio_only: "model.physio", obsproc_only: "model.obs", combined: "model.combined",
@@ -30,6 +32,7 @@ const SECTIONS: { id: string; icon: IconName; key: string }[] = [
   { id: "lead", icon: "clock", key: "feat.lead.kicker" },
   { id: "trust", icon: "building", key: "feat.trust.kicker" },
   { id: "cheat", icon: "film", key: "feat.cheat.kicker" },
+  { id: "robust", icon: "shieldCheck", key: "feat.robust.kicker" },
 ];
 
 const HOW_ICONS: IconName[] = ["stethoscope", "branch", "building", "search"];
@@ -57,6 +60,7 @@ export default function FeaturesPage() {
       <LeadTimeSection />
       <TrustSection />
       <CheatSection />
+      <RobustnessSection />
       <HonestNote />
     </div>
   );
@@ -344,6 +348,77 @@ function CheatSection() {
         />
       </div>
     </section>
+  );
+}
+
+function RobustnessSection() {
+  const { t } = useLang();
+  const cards: { key: string; icon: IconName; series: RobustPoint[]; fmtLevel: (l: number) => string }[] = [
+    { key: "missing", icon: "search", series: robust.corruptions.missing, fmtLevel: (l) => `${Math.round(l * 100)}%` },
+    { key: "noise", icon: "activity", series: robust.corruptions.noise, fmtLevel: (l) => `${l}×` },
+    { key: "error", icon: "alertTriangle", series: robust.corruptions.error, fmtLevel: (l) => `${Math.round(l * 100)}%` },
+  ];
+  return (
+    <section id="robust" className="mb-16 scroll-mt-20">
+      <SectionLabel>{t("feat.robust.kicker")}</SectionLabel>
+      <h2 className="font-display text-2xl font-bold text-bone md:text-3xl">{t("feat.robust.title")}</h2>
+      <p className="mt-3 max-w-2xl text-bone-dim"><Rich k="feat.robust.lede" /></p>
+
+      <div className="mt-6 grid gap-4 md:grid-cols-3">
+        {cards.map((c) => {
+          const first = c.series[0].auroc;
+          const last = c.series[c.series.length - 1];
+          return (
+            <div key={c.key} className="card card-pad">
+              <div className="flex items-center gap-2">
+                <div className="grid h-8 w-8 place-items-center rounded-full bg-mint-soft">
+                  <Icon name={c.icon} size={15} className="text-mint-deep" />
+                </div>
+                <h3 className="font-display text-base font-bold text-bone">{t(`feat.robust.${c.key}.t`)}</h3>
+              </div>
+              <p className="mt-1.5 text-xs text-bone-faint">{t(`feat.robust.${c.key}.x`)}</p>
+              <DegradeChart series={c.series} fmtLevel={c.fmtLevel} />
+              <div className="mt-2 flex items-baseline justify-between">
+                <span className="label">{t("feat.robust.yaxis")}</span>
+                <span className="readout text-sm font-semibold">
+                  <span className="text-mint-deep">{f3(first)}</span>
+                  <span className="text-bone-faint"> → </span>
+                  <span className={last.auroc >= 0.85 ? "text-mint-deep" : "text-sun"}>{f3(last.auroc)}</span>
+                  <span className="text-bone-faint"> @ {c.fmtLevel(last.level)}</span>
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-3 text-sm text-bone-faint">{t("feat.robust.note")}</p>
+    </section>
+  );
+}
+
+/** Mini line chart: AUROC (y, 0.5–1.0) vs corruption level (x). Shows the curve
+ *  staying high — "bends, not snaps". */
+function DegradeChart({ series, fmtLevel }: { series: RobustPoint[]; fmtLevel: (l: number) => string }) {
+  const W = 260, H = 96, padX = 6, padTop = 8, padBot = 18;
+  const n = series.length;
+  const x = (i: number) => padX + (i / (n - 1)) * (W - 2 * padX);
+  const y = (a: number) => padTop + (1 - (a - 0.5) / 0.5) * (H - padTop - padBot); // 0.5→bottom, 1.0→top
+  const pts = series.map((p, i) => `${x(i)},${y(p.auroc)}`).join(" ");
+  const area = `${x(0)},${H - padBot} ${pts} ${x(n - 1)},${H - padBot}`;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full" role="img">
+      {[0.5, 0.75, 1.0].map((g) => (
+        <line key={g} x1={padX} x2={W - padX} y1={y(g)} y2={y(g)} stroke="#EFEADC" strokeWidth={1} />
+      ))}
+      <polygon points={area} fill="#0FA383" opacity={0.08} />
+      <polyline points={pts} fill="none" stroke="#0FA383" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+      {series.map((p, i) => (
+        <g key={i}>
+          <circle cx={x(i)} cy={y(p.auroc)} r={2.6} fill="#0FA383" />
+          <text x={x(i)} y={H - 5} textAnchor="middle" className="fill-bone-faint" style={{ fontSize: 8 }}>{fmtLevel(p.level)}</text>
+        </g>
+      ))}
+    </svg>
   );
 }
 
