@@ -60,10 +60,19 @@ class Baselines(BaseModel):
     news2_risk: str
 
 
+class InputCheck(BaseModel):
+    """Out-of-distribution guard result for the submitted snapshot."""
+    flagged: bool
+    distance: float
+    threshold: float
+    top_variable: Optional[str] = None
+
+
 class RiskResponse(BaseModel):
     model_name: ModelName
     risk_probability: float
     lead_time_hours: int
     shap: ShapPayload
     baselines: Baselines
+    input_check: Optional[InputCheck] = None
     disclaimer: str

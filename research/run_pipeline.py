@@ -53,15 +53,19 @@ def main():
     from research.validate.cross_hospital import run as validate_run
     validate_run()
 
-    print("\n[5/5] SHAP + lead-time analysis + product export ...")
+    print("\n[5/5] SHAP + lead-time + OOD guard + product export ...")
     from research.shap_analysis.shap_explain import run as shap_run
     shap_run()
     from research.validate.lead_time import run as lead_run
     lead_run()
+    from research.validate.ood import run as ood_run
+    ood_run()
     from research.export_product import export
     export()
 
     print(f"\nDone in {time.time() - t0:.1f}s. Product data is in {C.APP_DATA_DIR}")
+    print("  (run `python -m app.backend.precompute_demos` to refresh demo predictions "
+          "with the OOD guard applied)")
 
 
 if __name__ == "__main__":

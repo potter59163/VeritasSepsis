@@ -34,6 +34,7 @@ class MLService:
         self.meta: dict[str, dict] = {}
         self.explainers: dict[str, shap.TreeExplainer] = {}
         self.dashboards: dict[str, dict] = {}
+        self.ood: dict | None = None
 
     # ── startup ───────────────────────────────────────────────
     def load(self) -> None:
@@ -45,6 +46,37 @@ class MLService:
             self.explainers[name] = shap.TreeExplainer(clf.get_booster())  # once, reused
         for f in DATA_DIR.glob("*.json"):
             self.dashboards[f.stem] = json.loads(f.read_text())
+        # OOD input guard (optional) — Mahalanobis envelope, precomputed arrays
+        ood_path = DATA_DIR / "ood.json"
+        if ood_path.exists():
+            self.ood = json.loads(ood_path.read_text())
+            self._ood_mean = np.asarray(self.ood["mean"], dtype=float)
+            self._ood_median = np.asarray(self.ood["median"], dtype=float)
+            self._ood_cov_inv = np.asarray(self.ood["cov_inv"], dtype=float)
+
+    # ── input sanity: is this snapshot inside the training envelope? ──
+    def input_check(self, vitals: dict) -> dict | None:
+        """Mahalanobis distance of the physiological snapshot from the training
+        distribution. Flags physiologically-impossible input COMBINATIONS (each
+        value in range, but jointly beyond anything seen in training) so the UI
+        can warn rather than confidently score a likely data-entry error. Only
+        ever raises a caution; it never claims an input is 'fine'."""
+        if not self.ood:
+            return None
+        variables = self.ood["variables"]
+        x = np.array([vitals.get(v) if vitals.get(v) is not None else self._ood_median[i]
+                      for i, v in enumerate(variables)], dtype=float)
+        x = np.where(np.isnan(x), self._ood_median, x)
+        dx = x - self._ood_mean
+        d2 = float(dx @ self._ood_cov_inv @ dx)
+        thr = float(self.ood["threshold"])
+        flagged = d2 > thr
+        top_variable = None
+        if flagged:
+            contrib = dx * (self._ood_cov_inv @ dx)   # per-variable share of d^2
+            top_variable = variables[int(np.argmax(contrib))]
+        return {"flagged": flagged, "distance": round(d2, 1),
+                "threshold": round(thr, 1), "top_variable": top_variable}
 
     @property
     def loaded(self) -> bool:
@@ -106,6 +138,7 @@ class MLService:
                 "units": "logit",
                 "top_k": top_k,
             },
+            "input_check": self.input_check(vitals),
         }
 
 

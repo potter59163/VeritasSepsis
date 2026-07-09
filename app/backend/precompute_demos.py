@@ -37,6 +37,7 @@ def main():
                 "lead_time_hours": 6,
                 "shap": pred["shap"],
                 "baselines": {"qsofa": q, "qsofa_flag": qflag, "news2": n2, "news2_risk": n2risk},
+                "input_check": pred.get("input_check"),
             },
         })
 

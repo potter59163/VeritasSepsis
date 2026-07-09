@@ -49,6 +49,13 @@ export interface ShapContribution {
   group: "physiology" | "observation";
 }
 
+export interface InputCheck {
+  flagged: boolean;
+  distance: number;
+  threshold: number;
+  top_variable: string | null;
+}
+
 export interface PredictResponse {
   model_name: ModelName;
   risk_probability: number;
@@ -61,6 +68,7 @@ export interface PredictResponse {
     top_k: number;
   };
   baselines: { qsofa: number; qsofa_flag: boolean; news2: number; news2_risk: string };
+  input_check?: InputCheck | null;
   disclaimer: string;
 }
 

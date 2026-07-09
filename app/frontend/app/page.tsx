@@ -153,6 +153,19 @@ export default function Home() {
         </div>
 
         <div className="space-y-5">
+          {result?.input_check?.flagged && (
+            <div className="card card-pad border-2 border-coral/40 bg-coral-soft/50">
+              <div className="flex items-start gap-2.5">
+                <Icon name="alertTriangle" size={18} className="mt-0.5 shrink-0 text-coral-deep" />
+                <div>
+                  <div className="eyebrow !text-coral-deep">{t("predict.ood")}</div>
+                  <p className="mt-1 text-sm text-bone-dim">
+                    {t("predict.ood.body", { var: result.input_check.top_variable ? t(`f.${result.input_check.top_variable}`) : t("predict.ood.inputs") })}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
           <div className="card card-pad relative min-h-[260px]">
             {loading && (
               <div className="absolute inset-0 z-10 grid place-items-center rounded-xl2 bg-white/80 backdrop-blur-sm">

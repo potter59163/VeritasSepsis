@@ -96,6 +96,12 @@
         "qsofa_flag": true,
         "news2": 15,
         "news2_risk": "high"
+      },
+      "input_check": {
+        "flagged": false,
+        "distance": 56.8,
+        "threshold": 161.0,
+        "top_variable": null
       }
     }
   },
@@ -196,6 +202,12 @@
         "qsofa_flag": false,
         "news2": 0,
         "news2_risk": "low"
+      },
+      "input_check": {
+        "flagged": false,
+        "distance": 1.2,
+        "threshold": 161.0,
+        "top_variable": null
       }
     }
   },
@@ -296,6 +308,12 @@
         "qsofa_flag": false,
         "news2": 7,
         "news2_risk": "high"
+      },
+      "input_check": {
+        "flagged": false,
+        "distance": 10.1,
+        "threshold": 161.0,
+        "top_variable": null
       }
     }
   },
@@ -396,6 +414,12 @@
         "qsofa_flag": false,
         "news2": 0,
         "news2_risk": "low"
+      },
+      "input_check": {
+        "flagged": false,
+        "distance": 26.3,
+        "threshold": 161.0,
+        "top_variable": null
       }
     }
   }

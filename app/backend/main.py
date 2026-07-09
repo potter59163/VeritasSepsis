@@ -95,6 +95,7 @@ def predict(vitals: PatientVitals, model: ModelName = Query("physio_only")):
         lead_time_hours=LEAD_TIME_H,
         shap=result["shap"],
         baselines={"qsofa": q, "qsofa_flag": qflag, "news2": n2, "news2_risk": n2risk},
+        input_check=result.get("input_check"),
         disclaimer=DISCLAIMER,
     )
 
