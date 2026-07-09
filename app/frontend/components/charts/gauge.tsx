@@ -2,6 +2,7 @@
 
 import { AnimatedNumber } from "@/components/ui";
 import { Icon, type IconName } from "@/components/Icon";
+import { riskPct } from "@/lib/format";
 
 /** 270° risk arc, mint→sun→coral, with a friendly marker at the predicted risk. */
 export function RiskGauge({ value, sub = "6-hour risk" }: { value: number; sub?: string }) {
@@ -38,7 +39,11 @@ export function RiskGauge({ value, sub = "6-hour risk" }: { value: number; sub?:
       </svg>
       <div className="absolute flex flex-col items-center">
         <Icon name={face} size={22} style={{ color: tone }} />
-        <AnimatedNumber value={value * 100} decimals={1} suffix="%" className="font-display text-3xl font-bold text-bone" />
+        {value >= 0.995 || value <= 0.005 ? (
+          <span className="font-display text-3xl font-bold text-bone">{riskPct(value)}</span>
+        ) : (
+          <AnimatedNumber value={value * 100} decimals={1} suffix="%" className="font-display text-3xl font-bold text-bone" />
+        )}
         <span className="label mt-0.5">{sub}</span>
       </div>
     </div>

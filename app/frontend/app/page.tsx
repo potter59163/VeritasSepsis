@@ -5,6 +5,7 @@ import { useState } from "react";
 import demoPredictions from "@/data/demo_predictions.json";
 import type { DemoCase, PredictResponse } from "@/lib/types";
 import { predict, ValidationError } from "@/lib/api";
+import { riskNum } from "@/lib/format";
 import { RiskGauge } from "@/components/charts/gauge";
 import { ShapWaterfall } from "@/components/charts/bars";
 import { SectionLabel, Tag } from "@/components/ui";
@@ -249,7 +250,7 @@ function FieldGroup({ title, fields, vitals, setField, t, missing }: { title: st
 
 function Baselines({ result, t }: { result: PredictResponse; t: (k: string, v?: Record<string, string | number>) => string }) {
   const { qsofa, qsofa_flag, news2, news2_risk } = result.baselines;
-  const pct = (result.risk_probability * 100).toFixed(0);
+  const pct = riskNum(result.risk_probability);
   return (
     <div className="space-y-3">
       <SectionLabel>{t("predict.vs")}</SectionLabel>
