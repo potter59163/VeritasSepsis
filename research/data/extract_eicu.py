@@ -1,41 +1,64 @@
 """
-Extracts the real (deidentified) eICU Collaborative Research Database Demo
-v2.0.1 into the same canonical stays.csv / hourly.csv / events.csv schema that
+Extracts real (deidentified) eICU Collaborative Research Database into the
+canonical stays.csv / hourly.csv / events.csv schema that
 synthetic_generator.py produces. Every downstream stage (labeling, features,
 train, validate, SHAP) then runs UNMODIFIED against real data via
 VERITAS_DATA_SOURCE=real_demo (config.py).
 
-Source: PhysioNet "eICU Collaborative Research Database Demo" v2.0.1, ODbL
-v1.0 license, no credentialing required for this demo subset -- but it is
-still real patient data. Never paste row-level output from this script into
-any LLM/chat context (CLAUDE.md SS2.2). Only aggregate counts/.describe() are
-safe to print while developing/debugging this script.
+Works for BOTH the small demo subset AND the full credentialed eICU: the
+high-volume vital tables (vitalPeriodic ~150M rows, vitalAperiodic) plus lab
+and medication are read in CHUNKS and reduced (filter / hourly-bucket) before
+anything is held whole, so peak memory stays bounded. Streaming reproduces the
+whole-file result exactly (verified on the demo with a tiny chunk size).
 
-eICU convention: all *offset columns are MINUTES relative to ICU (unit)
-admission, so patientunitstayid IS the stay and offset/60 is admit-relative
-hour directly -- no hadm-style time-window join needed (unlike MIMIC labs).
+Configure via env vars (defaults target the full download):
+    EICU_RAW_DIR       folder under research/data/ to read   (default: eicu_full)
+    EICU_OUT_DIR       output folder                          (default: <real_demo>/eicu)
+    EXTRACT_CHUNKSIZE  rows per read chunk                    (default: 1,000,000)
 
-Each distinct hospitalid is treated as its own simulated "hospital" for the
-cross-hospital story, matching the many-small-hospitals pattern
-synthetic_generator.py already uses for eICU (CLAUDE.md SS4.2 hospital #2).
+eICU convention: every *offset column is MINUTES relative to ICU admission, so
+patientunitstayid IS the stay and offset/60 is the admit-relative hour directly
+-- no hadm-style time-window join needed (unlike MIMIC labs).
 
-Known limitation (documented, not hidden): GCS and FiO2 are only available in
-apacheApsVar as a SINGLE per-stay snapshot (no repeated hourly measurement),
-so both are emitted as one hour-0 reading per stay rather than a true hourly
-series. They are SOFA-labeling-only support variables -- config.PHYSIO_VARS
-(the ML feature set) never includes them, so this only affects labeling
-accuracy, not the physiological-vs-observation-process ablation itself.
+Each distinct hospitalid becomes its own "hospital" for the cross-hospital
+story (CLAUDE.md SS4.2 hospital #2).
+
+Known limitation (documented, not hidden): GCS and FiO2 come only as a SINGLE
+per-stay apacheApsVar snapshot (no hourly series), emitted at hour 0. They are
+SOFA-labeling-only support variables -- config.PHYSIO_VARS (the ML feature set)
+never includes them, so this affects labeling accuracy only, not the ablation.
+
+Source: PhysioNet eICU-CRD (credentialed; the demo subset is ODbL). Real
+patient data -- never paste row-level output into any LLM/chat context
+(CLAUDE.md SS2.2); only aggregate counts/.describe() are safe.
 """
 from __future__ import annotations
+
+import os
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from research import config as C
-from research.data.extract_common import bucket_hourly, clip_physio, is_antibiotic, write_canonical
+from research.data.extract_common import (
+    bucket_hourly, clip_physio, is_antibiotic, write_canonical,
+    read_chunks, hour_partial, combine_hour_partials,
+)
 
-RAW = C.DATA_DIR / "eicu_demo"
-OUT = C.REAL_DEMO_DIR / "eicu"
+RAW = C.DATA_DIR / os.environ.get("EICU_RAW_DIR", "eicu_full")
+OUT = Path(os.environ["EICU_OUT_DIR"]) if os.environ.get("EICU_OUT_DIR") else (C.REAL_DEMO_DIR / "eicu")
+CHUNK = int(os.environ.get("EXTRACT_CHUNKSIZE", "1000000"))
+COLS = ["stay_id", "hour", "variable", "value", "n_meas"]
+
+LAB_MAP = {
+    "wbc": ["WBC x 1000"],
+    "lactate": ["lactate"],
+    "creatinine": ["creatinine"],            # excludes "urinary creatinine"
+    "platelet": ["platelets x 1000"],
+    "bilirubin": ["total bilirubin"],        # excludes "direct bilirubin"
+}
+LAB_KEEP_NAMES = set(sum(LAB_MAP.values(), []))
 
 
 def _parse_age(age) -> float:
@@ -71,11 +94,11 @@ def _build_stays():
         "los_hours": p["los_hours"],
     }).drop_duplicates(subset="stay_id").reset_index(drop=True)
 
-    key = p[["patientunitstayid", "stay_id"]].reset_index(drop=True)
+    key = p[["patientunitstayid", "stay_id"]].drop_duplicates("patientunitstayid").reset_index(drop=True)
     return stays, key
 
 
-def _long(df, offset_col, value_col, key, out_name=None):
+def _long(df, offset_col, value_col, key):
     d = df[["patientunitstayid", offset_col, value_col]].dropna()
     d = d.merge(key, on="patientunitstayid", how="inner")
     d["hour"] = d[offset_col] / 60.0
@@ -84,65 +107,72 @@ def _long(df, offset_col, value_col, key, out_name=None):
 
 
 def _hourly_from_vitals(key: pd.DataFrame) -> pd.DataFrame:
-    vp = pd.read_csv(RAW / "vitalPeriodic.csv.gz",
-                      usecols=["patientunitstayid", "observationoffset", "temperature", "sao2",
-                                "heartrate", "respiration", "systemicsystolic", "systemicdiastolic",
-                                "systemicmean"])
-    va = pd.read_csv(RAW / "vitalAperiodic.csv.gz",
-                      usecols=["patientunitstayid", "observationoffset", "noninvasivesystolic",
-                                "noninvasivediastolic", "noninvasivemean"])
+    """Stream vitalPeriodic + vitalAperiodic (the biggest tables), keyed on the
+    integer patientunitstayid, accumulating per-(stay,hour) partials. BP is
+    coalesced across arterial (periodic) + non-invasive (aperiodic) sources."""
+    id2stay = key.set_index("patientunitstayid")["stay_id"]
+    cohort = set(key["patientunitstayid"])
+    parts = {v: [] for v in ["heart_rate", "resp_rate", "spo2", "temperature", "sbp", "dbp", "map"]}
+
+    vp_simple = {"heartrate": "heart_rate", "respiration": "resp_rate",
+                 "sao2": "spo2", "temperature": "temperature"}
+    vp_bp = {"systemicsystolic": "sbp", "systemicdiastolic": "dbp", "systemicmean": "map"}
+    vp_cols = ["patientunitstayid", "observationoffset"] + list(vp_simple) + list(vp_bp)
+    for ch in read_chunks(RAW / "vitalPeriodic.csv.gz", vp_cols, CHUNK):
+        ch = ch[ch["patientunitstayid"].isin(cohort)]
+        if ch.empty:
+            continue
+        ch = ch.copy()
+        ch["hour"] = ch["observationoffset"] / 60.0
+        for col, var in {**vp_simple, **vp_bp}.items():
+            sub = ch[["patientunitstayid", "hour", col]].rename(columns={col: "value"})
+            parts[var].append(hour_partial(sub, "patientunitstayid", "hour", "value"))
+
+    va_bp = {"noninvasivesystolic": "sbp", "noninvasivediastolic": "dbp", "noninvasivemean": "map"}
+    va_cols = ["patientunitstayid", "observationoffset"] + list(va_bp)
+    for ch in read_chunks(RAW / "vitalAperiodic.csv.gz", va_cols, CHUNK):
+        ch = ch[ch["patientunitstayid"].isin(cohort)]
+        if ch.empty:
+            continue
+        ch = ch.copy()
+        ch["hour"] = ch["observationoffset"] / 60.0
+        for col, var in va_bp.items():
+            sub = ch[["patientunitstayid", "hour", col]].rename(columns={col: "value"})
+            parts[var].append(hour_partial(sub, "patientunitstayid", "hour", "value"))
 
     frames = []
-    simple_map = {"heartrate": "heart_rate", "respiration": "resp_rate",
-                  "sao2": "spo2", "temperature": "temperature"}
-    for col, var in simple_map.items():
-        long = _long(vp, "observationoffset", col, key)
-        b = clip_physio(bucket_hourly(long), var)
+    for var, plist in parts.items():
+        b = combine_hour_partials(plist, stay_col="patientunitstayid")
+        b = clip_physio(b, var)
+        b["stay_id"] = b["patientunitstayid"].map(id2stay)
         b.insert(2, "variable", var)
-        frames.append(b[["stay_id", "hour", "variable", "value", "n_meas"]])
-
-    # sbp/dbp/map: coalesce arterial (systemic*, periodic) + non-invasive (aperiodic)
-    bp_sources = [
-        ("systemicsystolic", vp, "sbp"), ("noninvasivesystolic", va, "sbp"),
-        ("systemicdiastolic", vp, "dbp"), ("noninvasivediastolic", va, "dbp"),
-        ("systemicmean", vp, "map"), ("noninvasivemean", va, "map"),
-    ]
-    by_var = {}
-    for col, table, var in bp_sources:
-        by_var.setdefault(var, []).append(_long(table, "observationoffset", col, key))
-    for var, longs in by_var.items():
-        combined = pd.concat(longs, ignore_index=True)
-        b = clip_physio(bucket_hourly(combined), var)
-        b.insert(2, "variable", var)
-        frames.append(b[["stay_id", "hour", "variable", "value", "n_meas"]])
-
+        frames.append(b[COLS])
     return pd.concat(frames, ignore_index=True)
 
 
 def _hourly_from_lab(key: pd.DataFrame) -> pd.DataFrame:
-    lab = pd.read_csv(RAW / "lab.csv.gz",
-                       usecols=["patientunitstayid", "labresultoffset", "labname", "labresult"])
-    lab = lab.dropna(subset=["labresult"])
-    lab_map = {
-        "wbc": ["WBC x 1000"],
-        "lactate": ["lactate"],
-        "creatinine": ["creatinine"],           # excludes "urinary creatinine"
-        "platelet": ["platelets x 1000"],
-        "bilirubin": ["total bilirubin"],       # excludes "direct bilirubin"
-    }
+    """Stream lab.csv.gz keeping only our 5 lab names, then bucket per variable."""
+    kept = []
+    for ch in read_chunks(RAW / "lab.csv.gz",
+                          ["patientunitstayid", "labresultoffset", "labname", "labresult"], CHUNK):
+        ch = ch[ch["labname"].isin(LAB_KEEP_NAMES) & ch["labresult"].notna()]
+        if len(ch):
+            kept.append(ch)
+    lab = (pd.concat(kept, ignore_index=True) if kept
+           else pd.DataFrame(columns=["patientunitstayid", "labresultoffset", "labname", "labresult"]))
+
     frames = []
-    for var, names in lab_map.items():
-        sub = lab[lab["labname"].isin(names)]
-        long = _long(sub, "labresultoffset", "labresult", key)
+    for var, names in LAB_MAP.items():
+        long = _long(lab[lab["labname"].isin(names)], "labresultoffset", "labresult", key)
         b = clip_physio(bucket_hourly(long), var)
         b.insert(2, "variable", var)
-        frames.append(b[["stay_id", "hour", "variable", "value", "n_meas"]])
+        frames.append(b[COLS])
     return pd.concat(frames, ignore_index=True)
 
 
 def _hourly_from_apache_snapshot(key: pd.DataFrame) -> pd.DataFrame:
     """GCS + FiO2: single per-stay snapshot in apacheApsVar -> emitted at hour 0
-    (documented limitation, see module docstring)."""
+    (documented limitation, see module docstring). Small table -> single read."""
     a = pd.read_csv(RAW / "apacheApsVar.csv.gz",
                      usecols=["patientunitstayid", "eyes", "motor", "verbal", "fio2"])
     a = a.merge(key, on="patientunitstayid", how="inner")
@@ -162,30 +192,41 @@ def _hourly_from_apache_snapshot(key: pd.DataFrame) -> pd.DataFrame:
 
 
 def _events(key: pd.DataFrame) -> pd.DataFrame:
+    # cultures (microLab is small -> single read)
     micro = pd.read_csv(RAW / "microLab.csv.gz", usecols=["patientunitstayid", "culturetakenoffset"])
     micro = micro.merge(key, on="patientunitstayid", how="inner")
     micro["hour"] = (micro["culturetakenoffset"] / 60.0).clip(lower=0).astype(int)
     cult = micro.assign(event_type="culture")[["stay_id", "hour", "event_type"]]
 
-    med = pd.read_csv(RAW / "medication.csv.gz",
-                       usecols=["patientunitstayid", "drugstartoffset", "drugname"])
-    med = med[is_antibiotic(med["drugname"]) & med["drugstartoffset"].notna()]
+    # antibiotics: stream medication, keep antibiotic orders only
+    kept = []
+    for ch in read_chunks(RAW / "medication.csv.gz",
+                          ["patientunitstayid", "drugstartoffset", "drugname"], CHUNK):
+        ch = ch[is_antibiotic(ch["drugname"]) & ch["drugstartoffset"].notna()]
+        if len(ch):
+            kept.append(ch)
+    med = (pd.concat(kept, ignore_index=True) if kept
+           else pd.DataFrame(columns=["patientunitstayid", "drugstartoffset", "drugname"]))
     med = med.merge(key, on="patientunitstayid", how="inner")
-    med["hour"] = (med["drugstartoffset"] / 60.0).clip(lower=0).astype(int)
-    abx = med.assign(event_type="antibiotic")[["stay_id", "hour", "event_type"]]
+    if len(med):
+        med["hour"] = (med["drugstartoffset"] / 60.0).clip(lower=0).astype(int)
+        abx = med.assign(event_type="antibiotic")[["stay_id", "hour", "event_type"]]
+    else:
+        abx = pd.DataFrame(columns=["stay_id", "hour", "event_type"])
 
     return pd.concat([cult, abx], ignore_index=True).drop_duplicates()
 
 
 def main():
+    print(f"[extract_eicu] RAW={RAW}  chunksize={CHUNK}")
     print("[extract_eicu] building stays.csv ...")
     stays, key = _build_stays()
     print(f"[extract_eicu] {len(stays)} stays pass age>={C.MIN_AGE} & los>={C.MIN_LOS_HOURS}h filters "
           f"across {stays['hospital_id'].nunique()} hospitals")
 
-    print("[extract_eicu] bucketing vitalPeriodic/vitalAperiodic ...")
+    print("[extract_eicu] streaming vitalPeriodic/vitalAperiodic ...")
     h1 = _hourly_from_vitals(key)
-    print("[extract_eicu] bucketing lab.csv.gz (wbc/lactate/creatinine/platelet/bilirubin) ...")
+    print("[extract_eicu] streaming lab.csv.gz (wbc/lactate/creatinine/platelet/bilirubin) ...")
     h2 = _hourly_from_lab(key)
     print("[extract_eicu] apacheApsVar snapshot (gcs/fio2) ...")
     h3 = _hourly_from_apache_snapshot(key)

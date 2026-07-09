@@ -9,8 +9,11 @@ data/mimic/
 data/eicu/
 research/data/mimic_demo/
 research/data/eicu_demo/
+research/data/mimic_full/
+research/data/eicu_full/
 research/data/_archives/
 research/data/real_demo/
+**/physionet.org/
 *.physionet
 *.dua
 **/credentialed/**
