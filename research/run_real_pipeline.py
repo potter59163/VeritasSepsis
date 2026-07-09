@@ -4,8 +4,12 @@ demo data, instead of the synthetic cohorts.
 
 Prereq: research/data/extract_mimic.py and research/data/extract_eicu.py have
 already been run (they populate research/data/real_demo/{mimic,eicu}/ with
-stays.csv/hourly.csv/events.csv, and merge in Sepsis-3 sepsis/onset_hour
-computed by research/labeling/sepsis3.py's label_sepsis()).
+stays.csv/hourly.csv/events.csv). This script then runs Sepsis-3 labeling
+itself (step 1) so the whole real-data flow is three commands:
+
+    python -m research.data.extract_mimic
+    python -m research.data.extract_eicu
+    python -m research.run_real_pipeline
 
 This script does NOT touch the synthetic-based artifacts/outputs or the
 shipped app/backend/data/*.json product files -- it points config.ARTIFACTS_DIR
@@ -32,6 +36,28 @@ C.ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
 C.OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
 
 
+def _label_and_merge():
+    """Compute Sepsis-3 sepsis/onset_hour on the real extractions and merge them
+    into each stays.csv (idempotent -- drops any prior sepsis/onset columns
+    first). The extractors produce sepsis-free stays; labeling lives here so the
+    real-data flow is self-contained and re-runnable."""
+    import pandas as pd
+    from research.labeling.sepsis3 import label_sepsis
+    for ds in (C.INTERNAL_DATASET, C.EXTERNAL_DATASET):
+        d = C.ACTIVE_DATA_DIR / ds
+        stays = pd.read_csv(d / "stays.csv")
+        stays = stays[[c for c in stays.columns if c not in ("sepsis", "onset_hour")]]
+        hourly = pd.read_csv(d / "hourly.csv")
+        events = pd.read_csv(d / "events.csv")
+        pred = label_sepsis(hourly, events, stays)
+        m = stays.merge(pred, on="stay_id")
+        m["sepsis"] = m["predicted_sepsis"]
+        m["onset_hour"] = m["predicted_onset_hour"]
+        m = m.drop(columns=["predicted_sepsis", "predicted_onset_hour"])
+        m.to_csv(d / "stays.csv", index=False)
+        print(f"[label] {ds}: stays={len(m)} sepsis_prev={m['sepsis'].mean():.4f}")
+
+
 def main():
     assert C.DATA_SOURCE == "real_demo", "expected VERITAS_DATA_SOURCE=real_demo"
     for ds in (C.INTERNAL_DATASET, C.EXTERNAL_DATASET):
@@ -47,15 +73,18 @@ def main():
     print(f"outputs   -> {C.OUTPUTS_DIR}")
     print("=" * 70)
 
-    print("\n[1/3] Training XGBoost models on real MIMIC demo (physio / obs-process / combined) ...")
+    print("\n[1/4] Sepsis-3 labeling of the real extractions ...")
+    _label_and_merge()
+
+    print("\n[2/4] Training XGBoost models on real MIMIC (physio / obs-process / combined) ...")
     from research.train.train_xgboost import train_all
     train_all()
 
-    print("\n[2/3] Cross-hospital validation (real MIMIC internal vs real eICU external) ...")
+    print("\n[3/4] Cross-hospital validation (real MIMIC internal vs real eICU external) ...")
     from research.validate.cross_hospital import run as validate_run
     validate_run()
 
-    print("\n[3/3] SHAP analysis (real data) ...")
+    print("\n[4/4] SHAP analysis (real data) ...")
     from research.shap_analysis.shap_explain import run as shap_run
     shap_run()
 
