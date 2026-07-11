@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import roc_auc_score
 
 from research import config as C
 from research.features.build_features import build_feature_matrix
@@ -51,13 +52,50 @@ def run():
     onset = stays.loc[stays["sepsis"] == 1, "onset_hour"]
     print(f"\n=== onset_hour distribution (septic stays, n={len(onset)}) ===")
     print(onset.describe(percentiles=[.1, .25, .5, .75, .9]).to_string())
-    print(f"  fraction with onset_hour < 6 (can NEVER contribute a label=1 row): "
-          f"{(onset < 6).mean():.1%}")
+    # for onset_hour=k, pre-onset rows kept are hour in [0, k-1]; label=1 covers
+    # hour in [max(0,k-6), k-1]. When k<=6, max(0,k-6)=0, so EVERY pre-onset row
+    # that stay contributes is label=1 -- it contributes zero label=0 rows.
+    print(f"  fraction with onset_hour <= {C.PREDICTION_HORIZON_H} (contributes ONLY label=1 "
+          f"rows, zero label=0 rows -- all its pre-onset hours fall inside the window): "
+          f"{(onset <= C.PREDICTION_HORIZON_H).mean():.1%}")
 
     # correlation: hour-since-admission vs qsofa/news2, overall (sanity check
     # for "does critical illness at admission look different from later on")
     print(f"\ncorr(hour, qsofa) overall = {df['hour'].corr(df['qsofa']):+.3f}")
     print(f"corr(hour, news2) overall = {df['hour'].corr(df['news2']):+.3f}")
+
+    stratified_check(df)
+
+
+def stratified_check(df: pd.DataFrame):
+    """Does qsofa/news2 recover an above-chance AUROC once we remove septic
+    stays whose onset is so early (<= PREDICTION_HORIZON_H) that EVERY
+    pre-onset row they have is forced to label=1 -- i.e. stays that can only
+    ever supply positive examples, never negative ones? If the full-data
+    AUROC is driven by this population-composition artifact rather than a
+    real qsofa/news2 failure, restricting to the "clean" subset (stays that
+    can supply both classes) should push AUROC back above 0.5.
+    Aggregate-only: AUROC/means/counts, never a row-level value.
+    """
+    stays = df.drop_duplicates("stay_id")[["stay_id", "sepsis", "onset_hour"]]
+    early_onset_stays = set(stays.loc[(stays["sepsis"] == 1) &
+                                       (stays["onset_hour"] <= C.PREDICTION_HORIZON_H), "stay_id"])
+    print(f"\n=== stratified check: excluding {len(early_onset_stays)} septic stays with "
+          f"onset_hour <= {C.PREDICTION_HORIZON_H} (structurally all-label=1, cannot supply "
+          f"a pre-onset negative) ===")
+
+    clean = df[~df["stay_id"].isin(early_onset_stays)]
+    print(f"rows: full={len(df)}  clean={len(clean)}  removed={len(df) - len(clean)}")
+
+    for name, d in [("FULL (as scored in cross_hospital.py)", df),
+                    ("CLEAN (late-onset septic + all non-septic)", clean)]:
+        y = d["label"].values
+        multi = len(np.unique(y)) > 1
+        auroc_q = roc_auc_score(y, d["qsofa"].values.astype(float)) if multi else float("nan")
+        auroc_n2 = roc_auc_score(y, d["news2"].values.astype(float)) if multi else float("nan")
+        print(f"  {name:42s}  n={len(d):>9}  qsofa AUROC={auroc_q:.3f}  news2 AUROC={auroc_n2:.3f}")
+
+    describe_by_label(clean, "CLEAN rows only (late-onset septic + all non-septic)")
 
 
 if __name__ == "__main__":
