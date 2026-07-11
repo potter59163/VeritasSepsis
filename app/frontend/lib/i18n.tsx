@@ -143,9 +143,9 @@ const en: Record<string, string> = {
   "feat.real.title": "Confirmed on real, credentialed clinical data",
   "feat.real.lede": "The pattern above is real, but on synthetic data. We re-ran the exact same pipeline on real, deidentified PhysioNet MIMIC-IV and eICU data under credentialed access — <b>at population scale</b>, not a small pilot.",
   "feat.real.stays": "ICU stays",
-  "feat.real.corr": "Correlation between process-reliance and AUROC drop across the three models: r = {r} — same direction as the synthetic result, now backed by a real, large sample.",
+  "feat.real.corr": "Correlation between process-reliance and AUROC drop across the three models: r = {r} — same direction as the synthetic result. (Only 3 model-level points — read this as directionally consistent, not a statistically powerful correlation on its own.)",
   "feat.real.caveat.title": "Read this before citing these numbers",
-  "feat.real.caveat.body": "AUROC (not shown here: AUPRC/ECE/Brier) is the reliable comparison metric — eICU's real sepsis rate collapses to about 1 in 57,000 rows at this hour-level granularity, which mechanically wrecks AUPRC and calibration metrics for every model regardless of quality (a known pitfall with extreme class imbalance). The AUROC-drop ranking above (physiology most stable, observation-process least) is the trustworthy finding. We also found rule-based qSOFA/NEWS2 score below chance (AUROC < 0.5) here — traced to a label-construction artifact, not a bug: 81% of real septic patients meet Sepsis-3 criteria within 6 hours of ICU admission, so they can only ever supply a positive row, never a negative one, skewing the negative class toward a different, later-developing population. Excluding that group recovers both scores to just-above-chance (~0.51–0.53) — modest, but sane.",
+  "feat.real.caveat.body": "AUROC (not shown here: AUPRC/ECE/Brier) is the reliable comparison metric — eICU's real sepsis rate collapses to about 1 in 57,000 rows at this hour-level granularity, which mechanically wrecks AUPRC and calibration metrics for every model regardless of quality (a known pitfall with extreme class imbalance). The AUROC-drop ranking above (physiology most stable, observation-process least) is the trustworthy finding. We also found rule-based qSOFA/NEWS2 scoring below chance (AUROC < 0.5) here, and traced it to two real pipeline issues: missing admission labs were silently defaulted to \"normal\" (so a late lab result could look like sudden onset instead of lab turnaround time), and the baselines were never given real consciousness (GCS) values. Both are now fixed in the pipeline. The model and baseline numbers shown above predate that fix — refreshed real numbers are pending the next real-data run.",
 
   "feat.cheat.kicker": "Try it yourself",
   "feat.cheat.title.a": "Catch the AI",
@@ -200,7 +200,7 @@ const en: Record<string, string> = {
   "feat.robust.yaxis": "still accurate (AUROC)",
   "feat.robust.note": "Held-out MIMIC test set, physiology-only model, seeded. Even with half the data missing, AUROC stays ~0.90. Synthetic data — see the honest note below.",
   "feat.note.title": "One honest note",
-  "feat.note.body": "The cross-hospital and SHAP numbers above are now confirmed on real, credentialed MIMIC-IV and eICU data, not just synthetic — see the real-data validation section. The early-warning and robustness charts on this page are still synthetic while we extend the same pipeline to them: real method, real cross-hospital result, two charts still pending real data.",
+  "feat.note.body": "The cross-hospital and SHAP method has been run on real, credentialed MIMIC-IV and eICU data, not just synthetic — see the real-data validation section (those specific numbers predate a labeling fix and are being refreshed on the next run). The early-warning and robustness charts on this page are still synthetic while we extend the same pipeline to them: real method, real cross-hospital result, two charts still pending real data.",
   "feat.cta": "Try the risk checker",
 
   "model.physio": "Physiology",
@@ -362,9 +362,9 @@ const th: Record<string, string> = {
   "feat.real.title": "ยืนยันแล้วบนข้อมูลคลินิกจริงที่มีสิทธิ์เข้าถึง",
   "feat.real.lede": "แพทเทิร์นข้างบนเป็นของจริง แต่ทดสอบบนข้อมูลสังเคราะห์ เราจึงรัน pipeline เดียวกันซ้ำบนข้อมูลจริงที่ไม่ระบุตัวตนจาก PhysioNet (MIMIC-IV และ eICU) ที่ได้รับสิทธิ์เข้าถึงแล้ว <b>ในระดับประชากรจริง</b> ไม่ใช่แค่ทดลองนำร่องเล็ก ๆ",
   "feat.real.stays": "ราย (ICU stays)",
-  "feat.real.corr": "ค่าสหสัมพันธ์ระหว่างการพึ่งพฤติกรรมการวัดกับการร่วงของ AUROC ทั้ง 3 โมเดล: r = {r} — ทิศทางเดียวกับผลบนข้อมูลสังเคราะห์ แต่ตอนนี้มีตัวอย่างจริงขนาดใหญ่รองรับแล้ว",
+  "feat.real.corr": "ค่าสหสัมพันธ์ระหว่างการพึ่งพฤติกรรมการวัดกับการร่วงของ AUROC ทั้ง 3 โมเดล: r = {r} — ทิศทางเดียวกับผลบนข้อมูลสังเคราะห์ (มีแค่ 3 จุดข้อมูลระดับโมเดล ควรอ่านว่าทิศทางสอดคล้องกัน ไม่ใช่ correlation ที่ทางสถิติหนักแน่นในตัวเอง)",
   "feat.real.caveat.title": "อ่านก่อนอ้างอิงตัวเลขนี้",
-  "feat.real.caveat.body": "AUROC (ไม่ใช่ AUPRC/ECE/Brier ที่ไม่ได้แสดงตรงนี้) คือตัวชี้วัดที่เชื่อถือได้ — อัตรา sepsis จริงใน eICU ยุบเหลือประมาณ 1 ใน 57,000 แถวในระดับความละเอียดรายชั่วโมงนี้ ซึ่งทำให้ AUPRC และตัวชี้วัด calibration พังทางกลไกสำหรับทุกโมเดลไม่ว่าคุณภาพจะดีแค่ไหน (ปัญหาที่รู้กันดีเมื่อข้อมูลไม่สมดุลรุนแรง) อันดับการร่วงของ AUROC ข้างบน (อาการจริงเสถียรสุด พฤติกรรมการวัดร่วงสุด) คือข้อสรุปที่เชื่อถือได้ นอกจากนี้เรายังพบว่าคะแนน qSOFA/NEWS2 แบบ rule-based ได้ค่าต่ำกว่าการสุ่ม (AUROC < 0.5) ที่นี่ — สืบแล้วพบว่าเป็นผลจากวิธีสร้าง label ไม่ใช่บั๊ก: คนไข้ sepsis จริง 81% เข้าเกณฑ์ Sepsis-3 ภายใน 6 ชั่วโมงแรกที่เข้า ICU ทำให้แถวข้อมูลของคนไข้กลุ่มนี้เป็น label บวกล้วน ไม่มีทางเป็น label ลบได้เลย จึงดึงกลุ่ม label ลบให้เอนเอียงไปทางคนไข้อีกกลุ่มที่ sepsis พัฒนาช้ากว่าแทน พอตัดกลุ่มนี้ออก คะแนนทั้งคู่กลับมาสูงกว่าการสุ่มเล็กน้อย (AUROC ~0.51–0.53) พอสมเหตุสมผล",
+  "feat.real.caveat.body": "AUROC (ไม่ใช่ AUPRC/ECE/Brier ที่ไม่ได้แสดงตรงนี้) คือตัวชี้วัดที่เชื่อถือได้ — อัตรา sepsis จริงใน eICU ยุบเหลือประมาณ 1 ใน 57,000 แถวในระดับความละเอียดรายชั่วโมงนี้ ซึ่งทำให้ AUPRC และตัวชี้วัด calibration พังทางกลไกสำหรับทุกโมเดลไม่ว่าคุณภาพจะดีแค่ไหน (ปัญหาที่รู้กันดีเมื่อข้อมูลไม่สมดุลรุนแรง) อันดับการร่วงของ AUROC ข้างบน (อาการจริงเสถียรสุด พฤติกรรมการวัดร่วงสุด) คือข้อสรุปที่เชื่อถือได้ นอกจากนี้เรายังพบว่าคะแนน qSOFA/NEWS2 แบบ rule-based ได้ค่าต่ำกว่าการสุ่ม (AUROC < 0.5) ที่นี่ และสืบจนพบต้นตอจริง 2 อย่างในตัว pipeline เอง: lab ที่ยังไม่มีผลตอนแรกรับถูก default เป็น \"ค่าปกติ\" (ทำให้ผล lab จริงที่มาทีหลังดูเหมือนทรุดตัวกะทันหันแทนที่จะเป็นแค่ผลตรวจมาช้า) และ baseline ไม่เคยได้ค่า GCS จริงเลย ตอนนี้แก้ทั้งสองจุดแล้วใน pipeline ตัวเลขโมเดลและ baseline ข้างบนเป็นค่าก่อนแก้ไข — กำลังรอรันข้อมูลจริงรอบใหม่เพื่ออัปเดต",
 
   "feat.cheat.kicker": "ลองเล่นเอง",
   "feat.cheat.title.a": "จับ AI",
@@ -419,7 +419,7 @@ const th: Record<string, string> = {
   "feat.robust.yaxis": "ยังแม่น (AUROC)",
   "feat.robust.note": "ชุดทดสอบภายใน MIMIC โมเดลอาการจริงล้วน กำหนด seed คงที่ แม้ข้อมูลหายไปครึ่งหนึ่ง AUROC ยังราว 0.90 เป็นข้อมูลสังเคราะห์ ดูหมายเหตุตามตรงด้านล่าง",
   "feat.note.title": "หมายเหตุตามตรง",
-  "feat.note.body": "ตัวเลขข้ามโรงพยาบาลและ SHAP ด้านบนยืนยันแล้วบนข้อมูลจริงที่ผ่าน credential ของ MIMIC-IV และ eICU ไม่ใช่แค่ข้อมูลสังเคราะห์อีกต่อไป — ดูหัวข้อ real-data validation ด้านบน ส่วนกราฟเตือนล่วงหน้าและความทนทานต่อข้อมูลเสียในหน้านี้ยังเป็นข้อมูลสังเคราะห์ ระหว่างที่ขยาย pipeline เดียวกันไปใช้กับสองส่วนนี้ต่อ — วิธีการจริง ผลข้ามโรงพยาบาลจริง เหลืออีกสองกราฟที่รอข้อมูลจริง",
+  "feat.note.body": "วิธีการข้ามโรงพยาบาลและ SHAP ถูกรันบนข้อมูลจริงที่ผ่าน credential ของ MIMIC-IV และ eICU แล้ว ไม่ใช่แค่ข้อมูลสังเคราะห์ — ดูหัวข้อ real-data validation ด้านบน (ตัวเลขชุดนั้นเป็นค่าก่อนแก้ label bug กำลังรอรันรอบใหม่เพื่ออัปเดต) ส่วนกราฟเตือนล่วงหน้าและความทนทานต่อข้อมูลเสียในหน้านี้ยังเป็นข้อมูลสังเคราะห์ ระหว่างที่ขยาย pipeline เดียวกันไปใช้กับสองส่วนนี้ต่อ — วิธีการจริง ผลข้ามโรงพยาบาลจริง เหลืออีกสองกราฟที่รอข้อมูลจริง",
   "feat.cta": "ลองเช็กความเสี่ยงเลย",
 
   "model.physio": "อาการจริง",

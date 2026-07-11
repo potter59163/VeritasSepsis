@@ -183,14 +183,19 @@
     "auprc": 0.9598640843525729,
     "brier": 0.004720054566860199,
     "ece": 0.0011162714286693607,
-    "mce": 0.008951529508855804
+    "mce": 0.008951529508855804,
+    "f1_at_0.5": 0.9052183173588925,
+    "precision_at_0.5": 0.9259259259259259,
+    "recall_at_0.5": 0.8854166666666666,
+    "best_f1": 0.9134720700985761,
+    "best_f1_threshold": 0.7277750968933105
   },
   "train_prevalence": 0.03138198193158616,
   "xgboost_version": "3.3.0",
   "sklearn_version": "1.9.0",
   "python_version": "3.14.3",
   "seed": 42,
-  "trained_at": "2026-06-28T00:40:27.162587+00:00",
+  "trained_at": "2026-07-11T09:10:13.993480+00:00",
   "units": "logit",
   "disclaimer": "Decision support only \u2014 not a diagnosis. Trained on synthetic data."
 }
