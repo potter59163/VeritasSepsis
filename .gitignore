@@ -18,6 +18,10 @@ research/data/real_demo/
 *.dua
 **/credentialed/**
 
+# Local download helper scripts contain a plaintext PhysioNet password/cookie --
+# never commit these (personal credential, not project code).
+research/data/download_full*.sh
+
 # --- Synthetic / generated artifacts (regenerated from seed, no need to commit) ---
 research/data/generated/
 research/artifacts/

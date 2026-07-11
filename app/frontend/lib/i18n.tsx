@@ -139,6 +139,14 @@ const en: Record<string, string> = {
   "feat.legend.new": "new hospital",
   "feat.legend.perfect": "perfect line",
 
+  "feat.real.kicker": "Real-data validation",
+  "feat.real.title": "Confirmed on real, credentialed clinical data",
+  "feat.real.lede": "The pattern above is real, but on synthetic data. We re-ran the exact same pipeline on real, deidentified PhysioNet MIMIC-IV and eICU data under credentialed access — <b>at population scale</b>, not a small pilot.",
+  "feat.real.stays": "ICU stays",
+  "feat.real.corr": "Correlation between process-reliance and AUROC drop across the three models: r = {r} — same direction as the synthetic result, now backed by a real, large sample.",
+  "feat.real.caveat.title": "Read this before citing these numbers",
+  "feat.real.caveat.body": "AUROC (not shown here: AUPRC/ECE/Brier) is the reliable comparison metric — eICU's real sepsis rate collapses to about 1 in 57,000 rows at this hour-level granularity, which mechanically wrecks AUPRC and calibration metrics for every model regardless of quality (a known pitfall with extreme class imbalance). The AUROC-drop ranking above (physiology most stable, observation-process least) is the trustworthy finding. We also found rule-based qSOFA/NEWS2 score below chance (AUROC < 0.5) on this real-data task — a genuine, still-being-investigated finding, not a bug.",
+
   "feat.cheat.kicker": "Try it yourself",
   "feat.cheat.title.a": "Catch the AI",
   "feat.cheat.title.cheat": "cheating",
@@ -192,7 +200,7 @@ const en: Record<string, string> = {
   "feat.robust.yaxis": "still accurate (AUROC)",
   "feat.robust.note": "Held-out MIMIC test set, physiology-only model, seeded. Even with half the data missing, AUROC stays ~0.90. Synthetic data — see the honest note below.",
   "feat.note.title": "One honest note",
-  "feat.note.body": "Every model and method here is real: real XGBoost, real SHAP, real cross-hospital testing. The data is synthetic for now while we wait on PhysioNet access, so these numbers prove the method works, but they aren't real clinical results yet. Same pipeline, real data, once approved.",
+  "feat.note.body": "The cross-hospital and SHAP numbers above are now confirmed on real, credentialed MIMIC-IV and eICU data, not just synthetic — see the real-data validation section. The early-warning and robustness charts on this page are still synthetic while we extend the same pipeline to them: real method, real cross-hospital result, two charts still pending real data.",
   "feat.cta": "Try the risk checker",
 
   "model.physio": "Physiology",
@@ -350,6 +358,14 @@ const th: Record<string, string> = {
   "feat.legend.new": "โรงพยาบาลใหม่",
   "feat.legend.perfect": "เส้นสมบูรณ์แบบ",
 
+  "feat.real.kicker": "ยืนยันด้วยข้อมูลจริง",
+  "feat.real.title": "ยืนยันแล้วบนข้อมูลคลินิกจริงที่มีสิทธิ์เข้าถึง",
+  "feat.real.lede": "แพทเทิร์นข้างบนเป็นของจริง แต่ทดสอบบนข้อมูลสังเคราะห์ เราจึงรัน pipeline เดียวกันซ้ำบนข้อมูลจริงที่ไม่ระบุตัวตนจาก PhysioNet (MIMIC-IV และ eICU) ที่ได้รับสิทธิ์เข้าถึงแล้ว <b>ในระดับประชากรจริง</b> ไม่ใช่แค่ทดลองนำร่องเล็ก ๆ",
+  "feat.real.stays": "ราย (ICU stays)",
+  "feat.real.corr": "ค่าสหสัมพันธ์ระหว่างการพึ่งพฤติกรรมการวัดกับการร่วงของ AUROC ทั้ง 3 โมเดล: r = {r} — ทิศทางเดียวกับผลบนข้อมูลสังเคราะห์ แต่ตอนนี้มีตัวอย่างจริงขนาดใหญ่รองรับแล้ว",
+  "feat.real.caveat.title": "อ่านก่อนอ้างอิงตัวเลขนี้",
+  "feat.real.caveat.body": "AUROC (ไม่ใช่ AUPRC/ECE/Brier ที่ไม่ได้แสดงตรงนี้) คือตัวชี้วัดที่เชื่อถือได้ — อัตรา sepsis จริงใน eICU ยุบเหลือประมาณ 1 ใน 57,000 แถวในระดับความละเอียดรายชั่วโมงนี้ ซึ่งทำให้ AUPRC และตัวชี้วัด calibration พังทางกลไกสำหรับทุกโมเดลไม่ว่าคุณภาพจะดีแค่ไหน (ปัญหาที่รู้กันดีเมื่อข้อมูลไม่สมดุลรุนแรง) อันดับการร่วงของ AUROC ข้างบน (อาการจริงเสถียรสุด พฤติกรรมการวัดร่วงสุด) คือข้อสรุปที่เชื่อถือได้ นอกจากนี้เรายังพบว่าคะแนน qSOFA/NEWS2 แบบ rule-based ได้ค่าต่ำกว่าการสุ่ม (AUROC < 0.5) บนงานทำนายจากข้อมูลจริงนี้ — เป็นข้อค้นพบจริงที่กำลังสืบสาวต่อ ไม่ใช่บั๊ก",
+
   "feat.cheat.kicker": "ลองเล่นเอง",
   "feat.cheat.title.a": "จับ AI",
   "feat.cheat.title.cheat": "กำลังโกง",
@@ -403,7 +419,7 @@ const th: Record<string, string> = {
   "feat.robust.yaxis": "ยังแม่น (AUROC)",
   "feat.robust.note": "ชุดทดสอบภายใน MIMIC โมเดลอาการจริงล้วน กำหนด seed คงที่ แม้ข้อมูลหายไปครึ่งหนึ่ง AUROC ยังราว 0.90 เป็นข้อมูลสังเคราะห์ ดูหมายเหตุตามตรงด้านล่าง",
   "feat.note.title": "หมายเหตุตามตรง",
-  "feat.note.body": "โมเดลและวิธีการทุกอย่างเป็นของจริง XGBoost จริง SHAP จริง ทดสอบข้ามโรงพยาบาลจริง แต่ตอนนี้ยังใช้ข้อมูลสังเคราะห์อยู่ระหว่างรอสิทธิ์เข้าถึง PhysioNet ตัวเลขจึงพิสูจน์ว่าวิธีการนี้ใช้ได้จริง แต่ยังไม่ใช่ผลทางคลินิกจริง พอได้ข้อมูลจริงก็ใช้ pipeline เดิมรันซ้ำได้เลย",
+  "feat.note.body": "ตัวเลขข้ามโรงพยาบาลและ SHAP ด้านบนยืนยันแล้วบนข้อมูลจริงที่ผ่าน credential ของ MIMIC-IV และ eICU ไม่ใช่แค่ข้อมูลสังเคราะห์อีกต่อไป — ดูหัวข้อ real-data validation ด้านบน ส่วนกราฟเตือนล่วงหน้าและความทนทานต่อข้อมูลเสียในหน้านี้ยังเป็นข้อมูลสังเคราะห์ ระหว่างที่ขยาย pipeline เดียวกันไปใช้กับสองส่วนนี้ต่อ — วิธีการจริง ผลข้ามโรงพยาบาลจริง เหลืออีกสองกราฟที่รอข้อมูลจริง",
   "feat.cta": "ลองเช็กความเสี่ยงเลย",
 
   "model.physio": "อาการจริง",

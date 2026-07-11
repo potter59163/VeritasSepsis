@@ -6,7 +6,8 @@ import cheatingData from "@/data/cheating_ai.json";
 import shapData from "@/data/shap_global.json";
 import leadData from "@/data/lead_time.json";
 import robustData from "@/data/robustness.json";
-import type { CheatingAi, ModelName, LeadTime, Robustness, RobustPoint } from "@/lib/types";
+import realValidationData from "@/data/real_validation.json";
+import type { CheatingAi, ModelName, LeadTime, Robustness, RobustPoint, RealValidation } from "@/lib/types";
 import { RocCurve, ReliabilityCurve, CurveLegend } from "@/components/charts/curves";
 import { RelianceScatter } from "@/components/charts/scatter";
 import { SectionLabel, Tag, AnimatedNumber } from "@/components/ui";
@@ -19,6 +20,7 @@ const data = cheatingData as unknown as CheatingAi;
 const shap = shapData as any;
 const lead = leadData as unknown as LeadTime;
 const robust = robustData as unknown as Robustness;
+const real = realValidationData as unknown as RealValidation;
 const ORDER: ModelName[] = ["physio_only", "obsproc_only", "combined"];
 const MODEL_KEY: Record<ModelName, string> = {
   physio_only: "model.physio", obsproc_only: "model.obs", combined: "model.combined",
@@ -31,6 +33,7 @@ const SECTIONS: { id: string; icon: IconName; key: string }[] = [
   { id: "how", icon: "puzzle", key: "feat.how.title" },
   { id: "lead", icon: "clock", key: "feat.lead.kicker" },
   { id: "trust", icon: "building", key: "feat.trust.kicker" },
+  { id: "real", icon: "shieldCheck", key: "feat.real.kicker" },
   { id: "cheat", icon: "film", key: "feat.cheat.kicker" },
   { id: "robust", icon: "shieldCheck", key: "feat.robust.kicker" },
 ];
@@ -59,6 +62,7 @@ export default function FeaturesPage() {
       <HowItWorks />
       <LeadTimeSection />
       <TrustSection />
+      <RealValidationSection />
       <CheatSection />
       <RobustnessSection />
       <HonestNote />
@@ -248,6 +252,61 @@ function TrustSection() {
             })}
           </tbody>
         </table>
+      </div>
+    </section>
+  );
+}
+
+function RealValidationSection() {
+  const { t } = useLang();
+  return (
+    <section id="real" className="mb-16 scroll-mt-20">
+      <SectionLabel>{t("feat.real.kicker")}</SectionLabel>
+      <h2 className="font-display text-2xl font-bold text-bone md:text-3xl">{t("feat.real.title")}</h2>
+      <p className="mt-3 max-w-2xl text-bone-dim"><Rich k="feat.real.lede" /></p>
+
+      <div className="card mt-6 flex flex-wrap items-center gap-x-8 gap-y-3 p-5">
+        <Meta icon="house" k={t("feat.trust.internal")} v={`MIMIC-IV — ${real.meta.n_internal_stays.toLocaleString()} ${t("feat.real.stays")}`} />
+        <Meta icon="building" k={t("feat.trust.external")} v={`eICU — ${real.meta.n_external_stays.toLocaleString()} ${t("feat.real.stays")}`} />
+        <Meta icon="clock" k="" v={t("feat.trust.horizon.v", { h: real.meta.prediction_horizon_h })} />
+      </div>
+
+      <div className="mt-5 card card-pad overflow-x-auto">
+        <SectionLabel>{t("feat.trust.table")}</SectionLabel>
+        <table className="w-full min-w-[600px] border-collapse text-sm">
+          <thead>
+            <tr className="label">
+              <th className="py-2 text-left">{t("feat.trust.col.model")}</th>
+              <th className="py-2 text-right">{t("feat.trust.col.auroc")}</th>
+              <th className="py-2 text-right">{t("feat.trust.col.drop")}</th>
+              <th className="py-2 text-right">{t("feat.trust.col.reliance")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ORDER.map((name) => {
+              const m = real.models[name];
+              const danger = m.auroc_drop_pct > 20;
+              return (
+                <tr key={name} className="border-t border-ink-400/50">
+                  <td className="py-3 text-left font-medium text-bone">{t(MODEL_KEY[name])}</td>
+                  <td className="readout py-3 text-right text-bone-dim">
+                    <span className="text-mint-deep">{f3(m.internal.auroc)}</span> → <span className="text-coral-deep">{f3(m.external.auroc)}</span>
+                  </td>
+                  <td className={`readout py-3 text-right font-semibold ${danger ? "text-coral-deep" : "text-mint-deep"}`}>−{m.auroc_drop_pct.toFixed(1)}%</td>
+                  <td className="py-3 text-right"><RelianceBar v={m.process_reliance_ratio} /></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <p className="mt-3 text-sm text-bone-dim">
+          <Rich k="feat.real.corr" vars={{ r: real.rq4_correlation.toFixed(2) }} />
+        </p>
+      </div>
+
+      <div className="mt-4 card card-pad border-2 border-sun/30 bg-sun-soft/40">
+        <div className="eyebrow flex items-center gap-1.5 !text-sun"><Icon name="alertTriangle" size={14} /> {t("feat.real.caveat.title")}</div>
+        <p className="mt-2 text-sm leading-relaxed text-bone-dim">{t("feat.real.caveat.body")}</p>
       </div>
     </section>
   );

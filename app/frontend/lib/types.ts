@@ -106,3 +106,28 @@ export interface Robustness {
   baseline: { auroc: number; auprc: number };
   corruptions: Record<string, RobustPoint[]>;
 }
+
+export interface RealValidationModel {
+  internal: Metrics;
+  external: Metrics;
+  auroc_drop_pct: number;
+  process_reliance_ratio: number;
+  reliability: { internal: ReliabilityPoints; external: ReliabilityPoints };
+  roc: { internal: RocPoints; external: RocPoints };
+}
+
+export interface RealValidation {
+  meta: {
+    internal: string;
+    external: string;
+    prediction_horizon_h: number;
+    seed: number;
+    internal_prevalence: number;
+    external_prevalence: number;
+    n_internal_stays: number;
+    n_external_stays: number;
+    note: string;
+  };
+  models: Record<ModelName, RealValidationModel>;
+  rq4_correlation: number;
+}
