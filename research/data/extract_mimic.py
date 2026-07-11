@@ -85,6 +85,16 @@ def _build_stays_and_key():
                        usecols=["subject_id", "hadm_id", "admittime"], parse_dates=["admittime"])
 
     df = icu.merge(pts, on="subject_id", how="left").merge(adm, on=["subject_id", "hadm_id"], how="left")
+    # Full-scale data has a handful of rows with a missing intime/outtime/anchor_year/admittime
+    # (unmatched merge or a malformed timestamp) -- the small demo cohort never has these, so this
+    # was never exercised until now. Drop them before computing los_hours/age (can't compute either
+    # without a real timestamp), rather than let a stray NaN blow up the int cast for everyone.
+    before = len(df)
+    df = df.dropna(subset=["intime", "outtime", "admittime", "anchor_year", "anchor_age"]).copy()
+    dropped = before - len(df)
+    if dropped:
+        print(f"[extract_mimic] dropped {dropped} icustays rows with missing timestamps/demographics")
+
     df["age"] = df["anchor_age"] + (df["admittime"].dt.year - df["anchor_year"])
     df["los_hours"] = ((df["outtime"] - df["intime"]).dt.total_seconds() / 3600).astype(int)
     df = df[(df["age"] >= C.MIN_AGE) & (df["los_hours"] >= C.MIN_LOS_HOURS)].copy()
