@@ -61,6 +61,13 @@ LOOKBACK_HOURS = 6
 # Cap (hours) for the "time since last measurement" observation-process feature.
 OBS_INTERVAL_CAP = 48
 
+# build_feature_matrix() processes this many stays at a time (dense per-hour grid
+# + pivot), rather than all stays at once -- bounds peak memory regardless of
+# dataset size. Demo/synthetic cohorts fit in one batch; full eICU (~180k stays,
+# long average LOS) does not -- the dense grid + pivot blew past available RAM
+# at full scale before this was added.
+FEATURE_BATCH_STAYS = 10_000
+
 # Minimum patient age to include (adults only).
 MIN_AGE = 18
 

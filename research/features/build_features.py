@@ -35,7 +35,8 @@ def _load(dataset: str):
 
 
 def _full_grid(stays: pd.DataFrame, hourly: pd.DataFrame, variables: list[str]) -> pd.DataFrame:
-    """Dense (stay, hour, variable) grid with measured value/n_meas merged in."""
+    """Dense (stay, hour, variable) grid with measured value/n_meas merged in,
+    for the stays passed in (a full cohort or one batch of it)."""
     los = stays.set_index("stay_id")["los_hours"]
     sid = np.repeat(los.index.values, los.values)
     hour = np.concatenate([np.arange(n) for n in los.values])
@@ -48,17 +49,18 @@ def _full_grid(stays: pd.DataFrame, hourly: pd.DataFrame, variables: list[str]) 
     return grid
 
 
-def build_feature_matrix(dataset: str, lookback: int = C.LOOKBACK_HOURS,
-                         variables: list[str] | None = None) -> pd.DataFrame:
-    variables = variables or C.PHYSIO_VARS
-    stays, hourly = _load(dataset)
-    grid = _full_grid(stays, hourly, variables)
+def _feature_batch(stays_batch: pd.DataFrame, hourly: pd.DataFrame,
+                   variables: list[str], lookback: int) -> pd.DataFrame:
+    """Build the labeled feature rows for ONE batch of stays."""
+    batch_ids = set(stays_batch["stay_id"])
+    hourly_batch = hourly[hourly["stay_id"].isin(batch_ids)]
 
+    grid = _full_grid(stays_batch, hourly_batch, variables)
     phys = add_physio_features(grid, window=lookback)
     obs = add_obs_features(grid, window=lookback)
     feats = phys.join(obs, how="outer").reset_index()
 
-    meta = stays[["stay_id", "dataset", "hospital_id", "sepsis", "onset_hour", "los_hours"]]
+    meta = stays_batch[["stay_id", "dataset", "hospital_id", "sepsis", "onset_hour", "los_hours"]]
     df = feats.merge(meta, on="stay_id", how="left")
 
     # per-hour label + drop at/after onset for septic stays
@@ -67,7 +69,33 @@ def build_feature_matrix(dataset: str, lookback: int = C.LOOKBACK_HOURS,
                    (time_to_onset > 0) &
                    (time_to_onset <= C.PREDICTION_HORIZON_H)).astype(int)
     post_onset = (df["sepsis"] == 1) & (df["hour"] >= df["onset_hour"])
-    df = df[~post_onset].reset_index(drop=True)
+    return df[~post_onset]
+
+
+def build_feature_matrix(dataset: str, lookback: int = C.LOOKBACK_HOURS,
+                         variables: list[str] | None = None,
+                         batch_stays: int = C.FEATURE_BATCH_STAYS) -> pd.DataFrame:
+    """
+    Processes `batch_stays` stays at a time (dense per-hour grid -> pivot ->
+    label) instead of the whole cohort at once, so peak memory stays bounded
+    regardless of dataset size (full eICU's ~180k stays, with long average
+    LOS, produced a dense grid too large to pivot in one shot -- see
+    run_real_pipeline history). Output is identical to processing everything
+    in a single batch; only row order can differ, which nothing downstream
+    (stay_id-grouped train/test split, aggregate metrics) depends on.
+    """
+    variables = variables or C.PHYSIO_VARS
+    stays, hourly = _load(dataset)
+
+    stay_ids = stays["stay_id"].to_numpy()
+    n_batches = max(1, -(-len(stay_ids) // batch_stays))  # ceil division
+    batches = np.array_split(stay_ids, n_batches)
+
+    parts = []
+    for batch_ids in batches:
+        stays_batch = stays[stays["stay_id"].isin(set(batch_ids))]
+        parts.append(_feature_batch(stays_batch, hourly, variables, lookback))
+    df = pd.concat(parts, ignore_index=True)
 
     feat_cols = [c for c in df.columns if c.startswith(("phys__", "obs__"))]
     return df[META_COLS + sorted(feat_cols)]
