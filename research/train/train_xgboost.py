@@ -98,12 +98,13 @@ def train_all(test_size: float = 0.30):
             "seed": C.SEED,
             "trained_at": datetime.now(timezone.utc).isoformat(),
             "units": "logit",
-            "disclaimer": "Decision support only — not a diagnosis. Trained on synthetic data.",
+            "disclaimer": "Decision support only — not a diagnosis. Trained on "
+                          f"{'real, credentialed PhysioNet' if C.DATA_SOURCE == 'real_demo' else 'synthetic'} data.",
         }
         (C.ARTIFACTS_DIR / f"{name}.meta.json").write_text(json.dumps(meta, indent=2))
 
         print(f"[train] {name:13s} feats={len(cols):3d}  internal "
-              f"AUROC={rep['auroc']:.3f} AUPRC={rep['auprc']:.3f} "
+              f"AUROC={rep['auroc']:.3f} AUPRC={rep['auprc']:.3f} F1={rep['best_f1']:.3f} "
               f"Brier={rep['brier']:.4f} ECE={rep['ece']:.3f}")
         summary.append(rep)
 

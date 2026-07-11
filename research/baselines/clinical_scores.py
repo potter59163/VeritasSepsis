@@ -119,24 +119,53 @@ def _last(df: pd.DataFrame, var: str) -> pd.Series:
     return df[col] if col in df.columns else pd.Series(np.nan, index=df.index)
 
 
-def qsofa_series(df: pd.DataFrame) -> pd.Series:
-    rr, sbp, gcs = _last(df, "resp_rate"), _last(df, "sbp"), _last(df, "gcs")
+def gcs_last_series(dataset: str, df: pd.DataFrame) -> pd.Series:
+    """Real GCS carry-forward for df's (stay_id, hour) rows.
+
+    GCS is extracted and used for Sepsis-3/SOFA labeling (research/labeling/
+    sepsis3.py) but is deliberately NOT in config.PHYSIO_VARS -- CLAUDE.md's
+    committed physiological-feature list is vitals+labs only, so it never gets
+    a phys__gcs__last column in the model's feature matrix. Without this,
+    qsofa_series/news2_series silently lost their "altered mentation" /
+    "consciousness" criterion on every single row (always NaN -> treated as
+    normal), handicapping the very baselines we compare ourselves against.
+    Reads hourly.csv directly instead, mirroring hourly_sofa()'s carry-forward.
+    """
+    from research import config as C
+
+    assert df.index.is_unique, (
+        "gcs_last_series requires a uniquely-indexed df to reconstruct positional "
+        "alignment safely -- reset_index(drop=True) the caller's df first")
+    hourly = pd.read_csv(C.ACTIVE_DATA_DIR / dataset / "hourly.csv")
+    gcs = hourly.loc[hourly["variable"] == "gcs", ["stay_id", "hour", "value"]]
+    key = df[["stay_id", "hour"]].reset_index(drop=True)
+    merged = key.merge(gcs, on=["stay_id", "hour"], how="left")
+    assert len(merged) == len(df), (
+        "gcs merge changed row count -- duplicate (stay_id,hour) in hourly.csv?")
+    merged["value"] = merged.groupby("stay_id")["value"].ffill()
+    return pd.Series(merged["value"].to_numpy(), index=df.index)
+
+
+def qsofa_series(df: pd.DataFrame, gcs: pd.Series | None = None) -> pd.Series:
+    rr, sbp = _last(df, "resp_rate"), _last(df, "sbp")
+    gcs = gcs if gcs is not None else _last(df, "gcs")
     score = ((rr >= 22).fillna(False).astype(int)
              + (sbp <= 100).fillna(False).astype(int)
              + (gcs < 15).fillna(False).astype(int))
     return score
 
 
-def news2_series(df: pd.DataFrame) -> pd.Series:
+def news2_series(df: pd.DataFrame, gcs: pd.Series | None = None) -> pd.Series:
     """Approximate NEWS2 total per row, vectorised over the feature matrix."""
     def binize(series, fn):
         return series.apply(lambda x: fn(x) if pd.notna(x) else 0)
+    gcs = gcs if gcs is not None else _last(df, "gcs")
     total = (
         binize(_last(df, "resp_rate"), _news2_resp_rate)
         + binize(_last(df, "spo2"), _news2_spo2_scale1)
         + binize(_last(df, "temperature"), _news2_temp)
         + binize(_last(df, "sbp"), _news2_sbp)
         + binize(_last(df, "heart_rate"), _news2_hr)
-        + _last(df, "gcs").apply(lambda g: 3 if pd.notna(g) and g < 15 else 0)
+        + gcs.apply(lambda g: 3 if pd.notna(g) and g < 15 else 0)
     )
     return total.astype(int)

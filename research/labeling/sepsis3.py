@@ -86,8 +86,27 @@ def sofa_renal(creatinine: pd.Series, urine_output: pd.Series | None = None) -> 
 # ─────────────────────────────────────────────────────────────
 # Hourly SOFA per stay (carry-forward; default to normal/0)
 # ─────────────────────────────────────────────────────────────
+# SOFA components that must be genuinely measured (not defaulted) before we'll
+# trust a SOFA value for ONSET DETECTION. Deliberately excludes fio2: absent
+# documentation, "room air" is usually just true, not a missingness artifact --
+# unlike defaulting labs (creatinine/bilirubin/platelet) or GCS to "normal",
+# which actively hides real abnormality that just hasn't been charted yet.
+SOFA_READY_VARS = ["spo2", "platelet", "bilirubin", "map", "gcs", "creatinine"]
+
+
 def hourly_sofa(hourly: pd.DataFrame, stays: pd.DataFrame) -> pd.DataFrame:
-    """Returns a dense [stay_id, hour, sofa] frame."""
+    """Returns a dense [stay_id, hour, sofa, sofa_ready] frame.
+
+    sofa_ready[stay,hour] is True once every SOFA_READY_VARS component has
+    been measured at least once by that hour (real value, not the "normal"
+    default below). Before a component's first real reading, defaulting it to
+    normal can make an already-sick admission look artificially healthy at
+    hour 0 -- then the moment real labs first result (lab turnaround, not
+    physiological change), SOFA can jump past the threshold and get mistaken
+    for genuine deterioration. label_sepsis() only accepts onset candidates
+    where sofa_ready is True, so a lab-availability artifact can't masquerade
+    as sepsis onset.
+    """
     needed = ["spo2", "fio2", "platelet", "bilirubin", "map", "gcs", "creatinine"]
     wide = (hourly[hourly["variable"].isin(needed)]
             .pivot_table(index=["stay_id", "hour"], columns="variable", values="value"))
@@ -99,6 +118,13 @@ def hourly_sofa(hourly: pd.DataFrame, stays: pd.DataFrame) -> pd.DataFrame:
     grid = pd.DataFrame({"stay_id": sid, "hour": hour}).set_index(["stay_id", "hour"])
     wide = grid.join(wide)
     wide = wide.groupby(level="stay_id").ffill()
+
+    # capture "measured at least once by this hour" BEFORE defaulting fills
+    # the still-missing entries with a "normal" placeholder.
+    ready = pd.Series(True, index=wide.index)
+    for col in SOFA_READY_VARS:
+        measured = wide[col].notna() if col in wide else pd.Series(False, index=wide.index)
+        ready = ready & measured
 
     # physiological defaults (normal) when never measured
     defaults = {"spo2": 98, "fio2": 0.21, "platelet": 250, "bilirubin": 0.7,
@@ -115,6 +141,7 @@ def hourly_sofa(hourly: pd.DataFrame, stays: pd.DataFrame) -> pd.DataFrame:
             + sofa_cns(wide["gcs"])
             + sofa_renal(wide["creatinine"]))
     out = sofa.rename("sofa").reset_index()
+    out["sofa_ready"] = ready.values
     return out
 
 
@@ -148,7 +175,13 @@ def label_sepsis(hourly: pd.DataFrame, events: pd.DataFrame, stays: pd.DataFrame
     """Compute Sepsis-3 onset per stay (real-data path).
 
     Onset = earliest hour where total SOFA >= SOFA_DELTA_THRESHOLD (baseline 0)
-    that co-occurs with suspected infection within [-48h, +24h] of suspicion.
+    that co-occurs with suspected infection within [-48h, +24h] of suspicion
+    AND sofa_ready is True (every SOFA_READY_VARS component has a real,
+    non-defaulted reading by that hour -- see hourly_sofa()). Without the
+    sofa_ready gate, a stay whose labs simply hadn't resulted yet at
+    admission could look artificially healthy, then "cross" the threshold
+    the moment the first real labs arrive -- mistaking lab turnaround time
+    for genuine organ-dysfunction onset.
     Returns [stay_id, predicted_sepsis, predicted_onset_hour].
     """
     sofa = hourly_sofa(hourly, stays)
@@ -160,7 +193,8 @@ def label_sepsis(hourly: pd.DataFrame, events: pd.DataFrame, stays: pd.DataFrame
         onset = -1
         if not np.isnan(s_hour):
             lo, hi = s_hour - 48, s_hour + C.SUSPICION_ANTIBIOTIC_THEN_CULTURE_H
-            cand = g[(g.hour >= lo) & (g.hour <= hi) & (g.sofa >= C.SOFA_DELTA_THRESHOLD)]
+            cand = g[(g.hour >= lo) & (g.hour <= hi) & (g.sofa >= C.SOFA_DELTA_THRESHOLD)
+                     & g.sofa_ready]
             if len(cand):
                 onset = int(cand.hour.min())
         rows.append({"stay_id": sid, "predicted_sepsis": int(onset >= 0),

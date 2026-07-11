@@ -23,7 +23,7 @@ import xgboost as xgb
 from research import config as C
 from research.features.build_features import build_feature_matrix, get_feature_columns
 from research.validate.calibration import calibration_report, reliability_points, roc_points
-from research.baselines.clinical_scores import qsofa_series, news2_series
+from research.baselines.clinical_scores import qsofa_series, news2_series, gcs_last_series
 
 MODEL_NAMES = {"A_physio": "physio_only", "B_obs": "obsproc_only", "AB_combined": "combined"}
 
@@ -51,7 +51,8 @@ def run():
     }}
 
     print(f"\n{'feature set':14s} {'AUROC int':>9s} {'AUROC ext':>9s} {'drop%':>7s} "
-          f"{'ECE int':>8s} {'ECE ext':>8s} {'Brier int':>9s} {'Brier ext':>9s}")
+          f"{'F1 int':>7s} {'F1 ext':>7s} {'ECE int':>8s} {'ECE ext':>8s} "
+          f"{'Brier int':>9s} {'Brier ext':>9s}")
     print("-" * 88)
 
     for fs, name in MODEL_NAMES.items():
@@ -81,19 +82,22 @@ def run():
             },
         }
         print(f"{name:14s} {rin['auroc']:9.3f} {rex['auroc']:9.3f} {drop:6.1f}% "
+              f"{rin['best_f1']:7.3f} {rex['best_f1']:7.3f} "
               f"{rin['ece']:8.3f} {rex['ece']:8.3f} {rin['brier']:9.4f} {rex['brier']:9.4f}")
 
     # rule-based baselines (RQ1) — score qSOFA / NEWS2 as risk proxies
     print("-" * 88)
-    for label, ds in [("internal", mimic_test), ("external", eicu)]:
-        q = qsofa_series(ds).values.astype(float)
-        n2 = news2_series(ds).values.astype(float)
+    for label, ds, dataset_name in [("internal", mimic_test, C.INTERNAL_DATASET),
+                                     ("external", eicu, C.EXTERNAL_DATASET)]:
+        gcs = gcs_last_series(dataset_name, ds)
+        q = qsofa_series(ds, gcs=gcs).values.astype(float)
+        n2 = news2_series(ds, gcs=gcs).values.astype(float)
         rq = calibration_report(ds.label.values, q / 3.0, label=f"qsofa@{label}")
         rn = calibration_report(ds.label.values, n2 / n2.max() if n2.max() else n2, label=f"news2@{label}")
         results["baselines"].setdefault("qsofa", {})[label] = rq
         results["baselines"].setdefault("news2", {})[label] = rn
-        print(f"{'qSOFA/'+label:14s} AUROC={rq['auroc']:.3f}   "
-              f"{'NEWS2/'+label:14s} AUROC={rn['auroc']:.3f}")
+        print(f"{'qSOFA/'+label:14s} AUROC={rq['auroc']:.3f} F1={rq['best_f1']:.3f}   "
+              f"{'NEWS2/'+label:14s} AUROC={rn['auroc']:.3f} F1={rn['best_f1']:.3f}")
 
     (C.OUTPUTS_DIR / "cross_hospital.json").write_text(json.dumps(results, indent=2))
     print(f"\n[validate] wrote {C.OUTPUTS_DIR / 'cross_hospital.json'}")

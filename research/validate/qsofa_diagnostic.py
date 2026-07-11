@@ -13,7 +13,10 @@ from sklearn.metrics import roc_auc_score
 
 from research import config as C
 from research.features.build_features import build_feature_matrix
-from research.baselines.clinical_scores import qsofa_series, news2_series
+from research.baselines.clinical_scores import qsofa_series, news2_series, gcs_last_series
+from research.labeling.sepsis3 import hourly_sofa
+
+_SOFA_VARS = ["spo2", "platelet", "bilirubin", "map", "gcs", "creatinine"]
 
 
 def describe_by_label(df: pd.DataFrame, name: str):
@@ -28,8 +31,9 @@ def describe_by_label(df: pd.DataFrame, name: str):
 
 def run():
     df = build_feature_matrix(C.INTERNAL_DATASET)
-    df["qsofa"] = qsofa_series(df)
-    df["news2"] = news2_series(df)
+    gcs = gcs_last_series(C.INTERNAL_DATASET, df)
+    df["qsofa"] = qsofa_series(df, gcs=gcs)
+    df["news2"] = news2_series(df, gcs=gcs)
     df["time_to_onset"] = df["onset_hour"] - df["hour"]
 
     describe_by_label(df, "ALL rows (label=1 means 0<time_to_onset<=6)")
@@ -65,6 +69,24 @@ def run():
     print(f"corr(hour, news2) overall = {df['hour'].corr(df['news2']):+.3f}")
 
     stratified_check(df)
+    sofa_readiness_check(C.INTERNAL_DATASET)
+
+
+def sofa_readiness_check(dataset: str):
+    """Quantifies the mechanism behind the sofa_ready gate in
+    research/labeling/sepsis3.py: how many hours does it take, per stay,
+    before every SOFA-relevant variable has been measured at least once?
+    Before the gate, a late "first lab result" here could get mistaken for
+    genuine deterioration and mislabeled as sepsis onset. Aggregate-only.
+    """
+    stays = pd.read_csv(C.ACTIVE_DATA_DIR / dataset / "stays.csv")
+    hourly = pd.read_csv(C.ACTIVE_DATA_DIR / dataset / "hourly.csv")
+    sofa = hourly_sofa(hourly, stays)
+    ready = sofa.groupby("stay_id").apply(
+        lambda g: g.loc[g["sofa_ready"], "hour"].min() if g["sofa_ready"].any() else np.nan)
+    print(f"\n=== sofa_ready_hour distribution ({dataset}, n={len(ready)} stays) ===")
+    print(ready.describe(percentiles=[.1, .25, .5, .75, .9]).to_string())
+    print(f"  never fully measured (no sofa_ready hour reached): {ready.isna().mean():.1%}")
 
 
 def stratified_check(df: pd.DataFrame):
