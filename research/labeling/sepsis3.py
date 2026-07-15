@@ -87,11 +87,18 @@ def sofa_renal(creatinine: pd.Series, urine_output: pd.Series | None = None) -> 
 # Hourly SOFA per stay (carry-forward; default to normal/0)
 # ─────────────────────────────────────────────────────────────
 # SOFA components that must be genuinely measured (not defaulted) before we'll
-# trust a SOFA value for ONSET DETECTION. Deliberately excludes fio2: absent
-# documentation, "room air" is usually just true, not a missingness artifact --
-# unlike defaulting labs (creatinine/bilirubin/platelet) or GCS to "normal",
-# which actively hides real abnormality that just hasn't been charted yet.
-SOFA_READY_VARS = ["spo2", "platelet", "bilirubin", "map", "gcs", "creatinine"]
+# trust a SOFA value for ONSET DETECTION. Deliberately excludes fio2 (absent
+# documentation, "room air" is usually just true, not a missingness artifact)
+# AND bilirubin: real-data measurement showed bilirubin is never drawn at all
+# for ~49% of stays in BOTH MIMIC and eICU -- vs 0.1-12% for every other
+# component -- and takes 2-5x longer to first result than the others when it
+# is drawn (it's typically only ordered for a specific hepatic concern, not
+# as a routine admission lab like creatinine/platelet). Requiring it gated out
+# roughly half of all stays for a reason unrelated to the artifact this gate
+# targets, and collapsed eICU's septic-stay count to statistical noise
+# (~0.06% prevalence). Its contribution to the SOFA total still defaults to
+# "normal" when missing, same as before -- only the ready-gate excludes it.
+SOFA_READY_VARS = ["spo2", "platelet", "map", "gcs", "creatinine"]
 
 
 def hourly_sofa(hourly: pd.DataFrame, stays: pd.DataFrame) -> pd.DataFrame:

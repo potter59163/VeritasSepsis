@@ -14,7 +14,7 @@ from sklearn.metrics import roc_auc_score
 from research import config as C
 from research.features.build_features import build_feature_matrix
 from research.baselines.clinical_scores import qsofa_series, news2_series, gcs_last_series
-from research.labeling.sepsis3 import hourly_sofa
+from research.labeling.sepsis3 import hourly_sofa, SOFA_READY_VARS
 
 _SOFA_VARS = ["spo2", "platelet", "bilirubin", "map", "gcs", "creatinine"]
 
@@ -70,6 +70,8 @@ def run():
 
     stratified_check(df)
     sofa_readiness_check(C.INTERNAL_DATASET)
+    sofa_readiness_by_variable(C.INTERNAL_DATASET)
+    sofa_readiness_by_variable(C.EXTERNAL_DATASET)
 
 
 def sofa_readiness_check(dataset: str):
@@ -87,6 +89,30 @@ def sofa_readiness_check(dataset: str):
     print(f"\n=== sofa_ready_hour distribution ({dataset}, n={len(ready)} stays) ===")
     print(ready.describe(percentiles=[.1, .25, .5, .75, .9]).to_string())
     print(f"  never fully measured (no sofa_ready hour reached): {ready.isna().mean():.1%}")
+
+
+def sofa_readiness_by_variable(dataset: str):
+    """Per-SOFA_READY_VARS breakdown: what fraction of stays NEVER get a
+    given variable measured at all, and how long does it typically take to
+    get its first real reading? Pinpoints which single variable is the long
+    pole behind sofa_ready (e.g. a variable only captured once at admission,
+    which may simply be absent for many stays, vs a continuously-charted
+    vital that's almost always present quickly). Aggregate-only.
+    """
+    stays = pd.read_csv(C.ACTIVE_DATA_DIR / dataset / "stays.csv")
+    hourly = pd.read_csv(C.ACTIVE_DATA_DIR / dataset / "hourly.csv")
+    n_stays = stays["stay_id"].nunique()
+    print(f"\n=== per-variable SOFA readiness ({dataset}, n={n_stays} stays) ===")
+    for var in SOFA_READY_VARS:
+        v = hourly[hourly["variable"] == var]
+        first_hour = v.groupby("stay_id")["hour"].min()
+        never = n_stays - len(first_hour)
+        if len(first_hour):
+            print(f"  {var:12s}  never measured: {never/n_stays:>6.1%}   "
+                  f"first-measured-hour (when present): median={first_hour.median():>5.1f}  "
+                  f"mean={first_hour.mean():>6.1f}  p90={first_hour.quantile(0.9):>5.1f}")
+        else:
+            print(f"  {var:12s}  never measured: {never/n_stays:>6.1%}   (never present at all in this dataset)")
 
 
 def stratified_check(df: pd.DataFrame):
