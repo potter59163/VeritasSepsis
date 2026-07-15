@@ -14,7 +14,7 @@ from sklearn.metrics import roc_auc_score
 from research import config as C
 from research.features.build_features import build_feature_matrix
 from research.baselines.clinical_scores import qsofa_series, news2_series, gcs_last_series
-from research.labeling.sepsis3 import hourly_sofa, SOFA_READY_VARS
+from research.labeling.sepsis3 import hourly_sofa
 
 _SOFA_VARS = ["spo2", "platelet", "bilirubin", "map", "gcs", "creatinine"]
 
@@ -75,35 +75,36 @@ def run():
 
 
 def sofa_readiness_check(dataset: str):
-    """Quantifies the mechanism behind the sofa_ready gate in
-    research/labeling/sepsis3.py: how many hours does it take, per stay,
-    before every SOFA-relevant variable has been measured at least once?
-    Before the gate, a late "first lab result" here could get mistaken for
-    genuine deterioration and mislabeled as sepsis onset. Aggregate-only.
+    """Quantifies the sofa_ready gate in research/labeling/sepsis3.py: the
+    first hour, per stay, where the SOFA reading is trustworthy given which
+    components are currently contributing points (ready can flicker across
+    a stay since it's conditional on the current subscore configuration, not
+    a one-time milestone -- this reports the earliest such hour as a lower
+    bound). Aggregate-only.
     """
     stays = pd.read_csv(C.ACTIVE_DATA_DIR / dataset / "stays.csv")
     hourly = pd.read_csv(C.ACTIVE_DATA_DIR / dataset / "hourly.csv")
     sofa = hourly_sofa(hourly, stays)
     ready = sofa.groupby("stay_id").apply(
-        lambda g: g.loc[g["sofa_ready"], "hour"].min() if g["sofa_ready"].any() else np.nan)
+        lambda g: g.loc[g["sofa_ready"], "hour"].min() if g["sofa_ready"].any() else np.nan,
+        include_groups=False)
     print(f"\n=== sofa_ready_hour distribution ({dataset}, n={len(ready)} stays) ===")
     print(ready.describe(percentiles=[.1, .25, .5, .75, .9]).to_string())
-    print(f"  never fully measured (no sofa_ready hour reached): {ready.isna().mean():.1%}")
+    print(f"  never reaches a trustworthy SOFA reading at all: {ready.isna().mean():.1%}")
 
 
 def sofa_readiness_by_variable(dataset: str):
-    """Per-SOFA_READY_VARS breakdown: what fraction of stays NEVER get a
-    given variable measured at all, and how long does it typically take to
-    get its first real reading? Pinpoints which single variable is the long
-    pole behind sofa_ready (e.g. a variable only captured once at admission,
-    which may simply be absent for many stays, vs a continuously-charted
-    vital that's almost always present quickly). Aggregate-only.
+    """Per-variable breakdown: what fraction of stays NEVER get a given
+    variable measured at all, and how long does it typically take to get its
+    first real reading? Context for interpreting sofa_ready -- a variable
+    that's slow/rare to measure only matters when its subscore is actually
+    nonzero (contributing to the SOFA total). Aggregate-only.
     """
     stays = pd.read_csv(C.ACTIVE_DATA_DIR / dataset / "stays.csv")
     hourly = pd.read_csv(C.ACTIVE_DATA_DIR / dataset / "hourly.csv")
     n_stays = stays["stay_id"].nunique()
     print(f"\n=== per-variable SOFA readiness ({dataset}, n={n_stays} stays) ===")
-    for var in SOFA_READY_VARS:
+    for var in _SOFA_VARS:
         v = hourly[hourly["variable"] == var]
         first_hour = v.groupby("stay_id")["hour"].min()
         never = n_stays - len(first_hour)

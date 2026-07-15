@@ -86,33 +86,50 @@ def sofa_renal(creatinine: pd.Series, urine_output: pd.Series | None = None) -> 
 # ─────────────────────────────────────────────────────────────
 # Hourly SOFA per stay (carry-forward; default to normal/0)
 # ─────────────────────────────────────────────────────────────
-# SOFA components that must be genuinely measured (not defaulted) before we'll
-# trust a SOFA value for ONSET DETECTION. Deliberately excludes fio2 (absent
-# documentation, "room air" is usually just true, not a missingness artifact)
-# AND bilirubin: real-data measurement showed bilirubin is never drawn at all
-# for ~49% of stays in BOTH MIMIC and eICU -- vs 0.1-12% for every other
-# component -- and takes 2-5x longer to first result than the others when it
-# is drawn (it's typically only ordered for a specific hepatic concern, not
-# as a routine admission lab like creatinine/platelet). Requiring it gated out
-# roughly half of all stays for a reason unrelated to the artifact this gate
-# targets, and collapsed eICU's septic-stay count to statistical noise
-# (~0.06% prevalence). Its contribution to the SOFA total still defaults to
-# "normal" when missing, same as before -- only the ready-gate excludes it.
+# SOFA components eligible to gate ONSET DETECTION on genuine (not defaulted)
+# measurement. Deliberately excludes fio2 (absent documentation, "room air"
+# is usually just true, not a missingness artifact) AND bilirubin: real-data
+# measurement showed bilirubin is never drawn at all for ~49% of stays in
+# BOTH MIMIC and eICU -- vs 0.1-12% for every other component -- and takes
+# 2-5x longer to first result than the others when it is drawn (it's
+# typically only ordered for a specific hepatic concern, not a routine
+# admission lab like creatinine/platelet). Requiring it unconditionally
+# gated out roughly half of all stays for a reason unrelated to the artifact
+# this gate targets.
 SOFA_READY_VARS = ["spo2", "platelet", "map", "gcs", "creatinine"]
+
+# Even excluding bilirubin, requiring ALL 5 remaining vars measured still
+# collapsed eICU's septic-stay count (its labs take ~2x longer to first
+# result than MIMIC's -- a real cross-hospital charting-culture difference,
+# not a bug). A per-component gate (only require the SPECIFIC subscore
+# that's currently nonzero to be real) was tried and discarded: at the exact
+# hour a subscore first turns nonzero from a real reading, it's already
+# "measured" by definition, so that gate never actually delays anything --
+# verified empirically to collapse back to the *no-gate* onset-timing error
+# (17h/15h vs the ~6-7h the blanket gate achieves). The blanket gate's real
+# value isn't blocking the crossing hour itself -- it's delaying onset until
+# broad real-data coverage exists, so the 6h PRE-onset prediction window
+# itself (what qSOFA/NEWS2 and the ML models' lookback features both read)
+# is populated with genuine measurements, not defaults. A majority threshold
+# preserves that property while tolerating exactly one slow-to-report
+# variable, rather than requiring all 5 in lockstep.
+SOFA_READY_MIN_MEASURED = 4
 
 
 def hourly_sofa(hourly: pd.DataFrame, stays: pd.DataFrame) -> pd.DataFrame:
     """Returns a dense [stay_id, hour, sofa, sofa_ready] frame.
 
-    sofa_ready[stay,hour] is True once every SOFA_READY_VARS component has
-    been measured at least once by that hour (real value, not the "normal"
-    default below). Before a component's first real reading, defaulting it to
-    normal can make an already-sick admission look artificially healthy at
-    hour 0 -- then the moment real labs first result (lab turnaround, not
-    physiological change), SOFA can jump past the threshold and get mistaken
-    for genuine deterioration. label_sepsis() only accepts onset candidates
-    where sofa_ready is True, so a lab-availability artifact can't masquerade
-    as sepsis onset.
+    sofa_ready[stay,hour] is True once at least SOFA_READY_MIN_MEASURED of
+    the SOFA_READY_VARS components have been measured at least once by that
+    hour (real value, not the "normal" default below). Before a component's
+    first real reading, defaulting it to normal can make an already-sick
+    admission look artificially healthy at hour 0 -- then the moment real
+    labs first result (lab turnaround, not physiological change), SOFA can
+    jump past the threshold and get mistaken for genuine deterioration.
+    label_sepsis() only accepts onset candidates where sofa_ready is True, so
+    a lab-availability artifact can't masquerade as sepsis onset, while one
+    slow-to-report variable (a real cross-hospital charting difference, not
+    an error) doesn't block detection entirely.
     """
     needed = ["spo2", "fio2", "platelet", "bilirubin", "map", "gcs", "creatinine"]
     wide = (hourly[hourly["variable"].isin(needed)]
@@ -128,10 +145,11 @@ def hourly_sofa(hourly: pd.DataFrame, stays: pd.DataFrame) -> pd.DataFrame:
 
     # capture "measured at least once by this hour" BEFORE defaulting fills
     # the still-missing entries with a "normal" placeholder.
-    ready = pd.Series(True, index=wide.index)
+    n_measured = pd.Series(0, index=wide.index)
     for col in SOFA_READY_VARS:
         measured = wide[col].notna() if col in wide else pd.Series(False, index=wide.index)
-        ready = ready & measured
+        n_measured = n_measured + measured.astype(int)
+    ready = n_measured >= SOFA_READY_MIN_MEASURED
 
     # physiological defaults (normal) when never measured
     defaults = {"spo2": 98, "fio2": 0.21, "platelet": 250, "bilirubin": 0.7,
