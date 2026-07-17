@@ -77,11 +77,15 @@ MIN_LOS_HOURS = 8
 # Sepsis-3: SOFA must rise by >= this amount to count as organ dysfunction.
 SOFA_DELTA_THRESHOLD = 2
 
-# Suspected-infection window (MIT-LCP Sepsis-3 convention):
-#  - if antibiotic first, culture must be within +24h
-#  - if culture first, antibiotic must be within +72h
-SUSPICION_ANTIBIOTIC_THEN_CULTURE_H = 24
-SUSPICION_CULTURE_THEN_ANTIBIOTIC_H = 72
+# Suspected infection = first antibiotic administration (not culture+antibiotic
+# pairing -- eICU-CRD's microbiology table covers only ~1.5% of stays, a
+# documented eICU limitation, not a bug; verified via
+# research/data/check_microlab_coverage.py before this change). Applied
+# identically to MIMIC and eICU so the two hospitals stay comparable.
+# Look-ahead window after antibiotic start during which a SOFA rise still
+# counts as this same infection episode (MIT-LCP Sepsis-3 convention).
+SUSPICION_LOOKAHEAD_H = 24
+SUSPICION_LOOKBACK_H = 48
 
 # ─────────────────────────────────────────────────────────────
 # Physiological variables (group A)

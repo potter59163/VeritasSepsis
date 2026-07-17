@@ -122,9 +122,11 @@ SOFA originates from Vincent et al. 1996. Score each system independently 0–4,
 
 **PhysioNet 2019 (`t_suspicion`):** identical window logic (abx-then-culture ≤ 24 h, culture-then-abx ≤ 72 h), **ADDITIONALLY** requires IV antibiotics administered for **≥ 72 consecutive hours** (or until death/discharge). `t_suspicion` = earlier of the two timestamps.
 
+**⚠️ IMPLEMENTATION DEVIATION (confirmed on real data, not a bug):** this project uses **antibiotic-only** as `suspected_infection_time`, not the culture+antibiotic pairing above. `research/data/check_microlab_coverage.py` confirmed eICU-CRD's `microLab` table covers only **1.46%** of real eICU stays (100% of those rows do match a real stay -- verified it's a source-data sparsity issue, not an extraction bug), vs 69% culture coverage in MIMIC. Requiring the pairing made eICU's septic-stay count statistical noise (<0.1% prevalence) regardless of any SOFA-side fix. Antibiotic-only is applied identically to **both** MIMIC and eICU so the two hospitals stay comparable under one consistent definition. See `research/labeling/sepsis3.py::suspected_infection_hour()`.
+
 ### 1.3 Onset Algorithm
 
-**MIT-LCP linkage:** for a SOFA value to count, its window must fall from **48 h BEFORE to 24 h AFTER** `suspected_infection_time`. Onset = earliest qualifying time where SOFA ≥ 2 co-occurs with suspicion in that **[-48h, +24h]** band.
+**MIT-LCP linkage:** for a SOFA value to count, its window must fall from **48 h BEFORE to 24 h AFTER** `suspected_infection_time`. Onset = earliest qualifying time where SOFA ≥ 2 co-occurs with suspicion in that **[-48h, +24h]** band. (This project keeps the same **[-48h, +24h]** band, just anchored to the antibiotic-only `suspected_infection_time` from §1.2 above -- see `config.SUSPICION_LOOKBACK_H` / `SUSPICION_LOOKAHEAD_H`.)
 
 **PhysioNet 2019:**
 - `t_SOFA` = time of a ≥ 2-point increase in total SOFA within a **24-hour** window (baseline 0).
@@ -376,8 +378,9 @@ hours_since_icu_admit = observationoffset / 60.0
 
 ### 4.7 Suspected-Infection Source Mapping
 
-- **MIMIC:** culture order time from `microbiologyevents.charttime` (fall back to `chartdate` when null; `spec_type_desc LIKE 'BLOOD CULTURE'`), paired with antibiotic from `prescriptions.starttime` (or `emar` for actual admin), within the ±24h/72h windows from §1.2.
-- **eICU:** `microLab.culturetakenoffset` paired with `medication.drugstartoffset` where `drugname` matches an antibiotic list. **`microLab` is sparse in eICU ("not well populated") → suspected-infection detection is weaker; document as a limitation for the cross-hospital story.**
+- **MIMIC:** antibiotic start time from `prescriptions.starttime` (or `emar` for actual admin) where `drugname` matches an antibiotic list.
+- **eICU:** `medication.drugstartoffset` where `drugname` matches an antibiotic list.
+- Both extractors still emit `culture` events (`microbiologyevents`/`microLab`) into `events.csv` for context/diagnostics, but `suspected_infection_hour()` (§1.2) no longer requires pairing with one -- confirmed via `research/data/check_microlab_coverage.py` that eICU's `microLab` coverage (~1.5% of stays) would have made cross-hospital validation statistically meaningless if the pairing were kept.
 
 ### 4.8 Age Parsing (filter adults ≥ 18)
 

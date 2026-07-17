@@ -118,12 +118,12 @@ def sofa_readiness_by_variable(dataset: str):
 
 def suspicion_coverage_check(dataset: str):
     """Fast (seconds, not minutes), aggregate-only check: what fraction of
-    stays even have a valid suspected-infection pairing (culture+antibiotic
-    within the configured windows) at all? label_sepsis() sets onset=-1
+    stays have a suspected-infection event (first antibiotic administration,
+    per suspected_infection_hour()) at all? label_sepsis() sets onset=-1
     immediately for any stay without one, regardless of SOFA/sofa_ready --
-    so if this coverage rate is already tiny for a dataset, no amount of
-    SOFA-gate tuning can ever raise its septic-stay count. Only reads
-    stays.csv + events.csv (not the much larger hourly.csv).
+    so if this coverage rate is tiny for a dataset, no amount of SOFA-gate
+    tuning can raise its septic-stay count. Only reads stays.csv +
+    events.csv (not the much larger hourly.csv).
     """
     stays = pd.read_csv(C.ACTIVE_DATA_DIR / dataset / "stays.csv")
     events = pd.read_csv(C.ACTIVE_DATA_DIR / dataset / "events.csv")
@@ -132,9 +132,10 @@ def suspicion_coverage_check(dataset: str):
     n_cult = events.loc[events["event_type"] == "culture", "stay_id"].nunique()
     n_abx = events.loc[events["event_type"] == "antibiotic", "stay_id"].nunique()
     print(f"\n=== suspected-infection coverage ({dataset}, n={n_stays} stays) ===")
-    print(f"  stays with >=1 culture event:     {n_cult/n_stays:>6.1%}")
+    print(f"  stays with >=1 culture event:     {n_cult/n_stays:>6.1%}   "
+          f"(context only -- no longer required for suspicion)")
     print(f"  stays with >=1 antibiotic event:  {n_abx/n_stays:>6.1%}")
-    print(f"  stays with a VALID suspicion pair (both, correctly windowed): "
+    print(f"  stays with a suspected-infection hour (= first antibiotic): "
           f"{len(susp)/n_stays:>6.1%}")
 
 

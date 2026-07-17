@@ -174,39 +174,37 @@ def hourly_sofa(hourly: pd.DataFrame, stays: pd.DataFrame) -> pd.DataFrame:
 # Suspected infection + onset
 # ─────────────────────────────────────────────────────────────
 def suspected_infection_hour(events: pd.DataFrame) -> pd.Series:
-    """Earliest valid culture+antibiotic pairing per stay (hours).
+    """Earliest suspected-infection hour per stay: first antibiotic
+    administration.
 
-    antibiotic-first -> culture within +24h; culture-first -> antibiotic within +72h.
-    Returns Series indexed by stay_id (hour of the earlier event); missing if none.
+    Not the standard MIT-LCP culture+antibiotic pairing -- eICU-CRD's
+    microbiology table (microLab) covers only ~1.5% of stays (a genuine,
+    documented eICU limitation: microbiology reporting varied a lot across
+    the 200+ contributing hospitals; verified via
+    research/data/check_microlab_coverage.py that this is a source-data
+    sparsity issue, not an extraction bug -- 100% of microLab rows matched a
+    real stay). Requiring culture pairing made eICU's septic-stay count
+    statistical noise regardless of any SOFA-side fix. Antibiotic-only is
+    applied identically to MIMIC too, so the two hospitals stay comparable
+    under one consistent definition rather than an asymmetric one.
+    Returns Series indexed by stay_id (hour of first antibiotic); missing if
+    the stay never received one.
     """
-    out = {}
-    for sid, g in events.groupby("stay_id"):
-        cults = sorted(g.loc[g.event_type == "culture", "hour"].tolist())
-        abx = sorted(g.loc[g.event_type == "antibiotic", "hour"].tolist())
-        best = None
-        for c in cults:
-            for a in abx:
-                if a <= c and (c - a) <= C.SUSPICION_ANTIBIOTIC_THEN_CULTURE_H:
-                    best = min(best, a) if best is not None else a
-                elif a >= c and (a - c) <= C.SUSPICION_CULTURE_THEN_ANTIBIOTIC_H:
-                    best = min(best, c) if best is not None else c
-        if best is not None:
-            out[sid] = best
-    return pd.Series(out, name="suspicion_hour")
+    abx = events.loc[events.event_type == "antibiotic"]
+    return abx.groupby("stay_id")["hour"].min().rename("suspicion_hour")
 
 
-def label_sepsis(hourly: pd.DataFrame, events: pd.DataFrame, stays: pd.DataFrame,
-                 sofa_window_h: int = 24) -> pd.DataFrame:
+def label_sepsis(hourly: pd.DataFrame, events: pd.DataFrame, stays: pd.DataFrame) -> pd.DataFrame:
     """Compute Sepsis-3 onset per stay (real-data path).
 
     Onset = earliest hour where total SOFA >= SOFA_DELTA_THRESHOLD (baseline 0)
-    that co-occurs with suspected infection within [-48h, +24h] of suspicion
-    AND sofa_ready is True (every SOFA_READY_VARS component has a real,
-    non-defaulted reading by that hour -- see hourly_sofa()). Without the
-    sofa_ready gate, a stay whose labs simply hadn't resulted yet at
-    admission could look artificially healthy, then "cross" the threshold
-    the moment the first real labs arrive -- mistaking lab turnaround time
-    for genuine organ-dysfunction onset.
+    within [-SUSPICION_LOOKBACK_H, +SUSPICION_LOOKAHEAD_H] of suspected
+    infection (first antibiotic, see suspected_infection_hour()) AND
+    sofa_ready is True (see hourly_sofa()). Without the sofa_ready gate, a
+    stay whose labs simply hadn't resulted yet at admission could look
+    artificially healthy, then "cross" the threshold the moment the first
+    real labs arrive -- mistaking lab turnaround time for genuine
+    organ-dysfunction onset.
     Returns [stay_id, predicted_sepsis, predicted_onset_hour].
     """
     sofa = hourly_sofa(hourly, stays)
@@ -217,7 +215,7 @@ def label_sepsis(hourly: pd.DataFrame, events: pd.DataFrame, stays: pd.DataFrame
         s_hour = susp.get(sid, np.nan)
         onset = -1
         if not np.isnan(s_hour):
-            lo, hi = s_hour - 48, s_hour + C.SUSPICION_ANTIBIOTIC_THEN_CULTURE_H
+            lo, hi = s_hour - C.SUSPICION_LOOKBACK_H, s_hour + C.SUSPICION_LOOKAHEAD_H
             cand = g[(g.hour >= lo) & (g.hour <= hi) & (g.sofa >= C.SOFA_DELTA_THRESHOLD)
                      & g.sofa_ready]
             if len(cand):
