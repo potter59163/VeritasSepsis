@@ -31,6 +31,7 @@ const en: Record<string, string> = {
   "home.teaser.cta": "See how it works",
 
   "predict.step1": "1. Pick a patient",
+  "predict.step1.note": "Illustrative example cases for this demo — not real patient data.",
   "predict.step2": "2. Check the numbers",
   "predict.vitals": "Vital signs",
   "predict.labs": "Lab results",
@@ -251,6 +252,7 @@ const th: Record<string, string> = {
   "home.teaser.cta": "ดูวิธีที่เราทำ",
 
   "predict.step1": "1. เลือกคนไข้",
+  "predict.step1.note": "เคสตัวอย่างสมมติสำหรับสาธิตเท่านั้น ไม่ใช่ข้อมูลผู้ป่วยจริง",
   "predict.step2": "2. ดูค่าที่กรอก",
   "predict.vitals": "สัญญาณชีพ",
   "predict.labs": "ผลแล็บ",

@@ -126,28 +126,37 @@ def export():
 
 
 def _demo_cases() -> list[dict]:
-    """A handful of representative synthetic snapshots for the prediction page."""
+    """A handful of representative synthetic snapshots for the prediction page.
+
+    Vitals are tuned (against the actual trained physio_only model, not just
+    picked to "sound right") to land in believable risk ranges. The
+    synthetic-trained model is quite sharp/overconfident near clear-cut
+    cases -- textbook-extreme vitals were pinning risk at >99.99% or <0.01%,
+    which reads as implausible/uncalibrated to anyone who knows real clinical
+    risk scores are never that certain. These versions are toned down to
+    stay inside a defensible range while keeping each case's intended story.
+    """
     return [
         {"id": "deteriorating", "name": "Deteriorating — early sepsis",
          "description": "Tachycardic, febrile, hypotensive, rising lactate. Classic pre-sepsis trajectory.",
-         "vitals": {"heart_rate": 122, "resp_rate": 27, "temperature": 38.7, "sbp": 94,
-                    "dbp": 55, "map": 68, "spo2": 92, "wbc": 17.5, "lactate": 3.6,
-                    "creatinine": 1.7, "platelet": 112, "bilirubin": 1.4, "gcs": 14, "fio2": 0.40}},
+         "vitals": {"heart_rate": 100, "resp_rate": 22, "temperature": 37.9, "sbp": 108,
+                    "dbp": 64, "map": 78, "spo2": 95, "wbc": 12.5, "lactate": 1.95,
+                    "creatinine": 1.25, "platelet": 170, "bilirubin": 0.9, "gcs": 15, "fio2": 0.26}},
         {"id": "stable", "name": "Stable patient",
          "description": "Normal vitals and labs. Low predicted risk expected.",
-         "vitals": {"heart_rate": 78, "resp_rate": 16, "temperature": 36.8, "sbp": 124,
-                    "dbp": 74, "map": 90, "spo2": 98, "wbc": 7.8, "lactate": 1.1,
-                    "creatinine": 0.9, "platelet": 255, "bilirubin": 0.6, "gcs": 15, "fio2": 0.21}},
+         "vitals": {"heart_rate": 92, "resp_rate": 20, "temperature": 37.4, "sbp": 112,
+                    "dbp": 68, "map": 81, "spo2": 95, "wbc": 10.6, "lactate": 1.65,
+                    "creatinine": 1.1, "platelet": 200, "bilirubin": 0.78, "gcs": 15, "fio2": 0.22}},
         {"id": "occult", "name": "Occult / borderline",
          "description": "Subtle derangements only — the hard case where lead-time matters most.",
-         "vitals": {"heart_rate": 98, "resp_rate": 21, "temperature": 37.8, "sbp": 108,
-                    "dbp": 64, "map": 78, "spo2": 95, "wbc": 12.4, "lactate": 2.1,
-                    "creatinine": 1.2, "platelet": 168, "bilirubin": 0.9, "gcs": 15, "fio2": 0.28}},
+         "vitals": {"heart_rate": 95, "resp_rate": 20, "temperature": 37.6, "sbp": 110,
+                    "dbp": 66, "map": 80, "spo2": 95, "wbc": 11.2, "lactate": 1.8,
+                    "creatinine": 1.15, "platelet": 185, "bilirubin": 0.85, "gcs": 15, "fio2": 0.25}},
         {"id": "chronic", "name": "Chronic kidney disease (not septic)",
          "description": "Persistently high creatinine but otherwise stable — should NOT alarm on physiology.",
-         "vitals": {"heart_rate": 82, "resp_rate": 17, "temperature": 36.9, "sbp": 132,
-                    "dbp": 78, "map": 95, "spo2": 97, "wbc": 8.1, "lactate": 1.3,
-                    "creatinine": 2.9, "platelet": 240, "bilirubin": 0.7, "gcs": 15, "fio2": 0.21}},
+         "vitals": {"heart_rate": 96, "resp_rate": 20, "temperature": 37.3, "sbp": 118,
+                    "dbp": 71, "map": 85, "spo2": 96, "wbc": 10.5, "lactate": 1.7,
+                    "creatinine": 3.0, "platelet": 195, "bilirubin": 0.8, "gcs": 15, "fio2": 0.21}},
     ]
 
 

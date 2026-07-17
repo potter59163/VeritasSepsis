@@ -134,6 +134,7 @@ export default function Home() {
             </button>
           ))}
         </div>
+        <p className="mt-2 text-xs italic text-bone-faint">{t("predict.step1.note")}</p>
       </div>
 
       {/* ── The tool: inputs + result ── */}
