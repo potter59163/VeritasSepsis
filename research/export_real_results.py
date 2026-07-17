@@ -27,7 +27,8 @@ MODEL_NAMES = ["physio_only", "obsproc_only", "combined"]
 
 
 def _slim_metrics(rep: dict) -> dict:
-    return {k: rep[k] for k in ("auroc", "auprc", "brier", "ece", "n", "prevalence") if k in rep}
+    return {k: rep[k] for k in ("auroc", "auprc", "brier", "ece", "n", "prevalence",
+                                 "best_f1", "best_f1_threshold") if k in rep}
 
 
 def export():

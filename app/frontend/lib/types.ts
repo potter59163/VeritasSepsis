@@ -8,6 +8,8 @@ export interface Metrics {
   mce?: number;
   prevalence: number;
   n: number;
+  best_f1?: number;
+  best_f1_threshold?: number;
 }
 
 export interface ReliabilityPoints { prob_pred: number[]; prob_true: number[]; }

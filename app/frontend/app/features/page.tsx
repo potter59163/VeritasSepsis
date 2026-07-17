@@ -279,6 +279,7 @@ function RealValidationSection() {
               <th className="py-2 text-left">{t("feat.trust.col.model")}</th>
               <th className="py-2 text-right">{t("feat.trust.col.auroc")}</th>
               <th className="py-2 text-right">{t("feat.trust.col.drop")}</th>
+              <th className="py-2 text-right">{t("feat.trust.col.f1")}</th>
               <th className="py-2 text-right">{t("feat.trust.col.reliance")}</th>
             </tr>
           </thead>
@@ -293,6 +294,11 @@ function RealValidationSection() {
                     <span className="text-mint-deep">{f3(m.internal.auroc)}</span> → <span className="text-coral-deep">{f3(m.external.auroc)}</span>
                   </td>
                   <td className={`readout py-3 text-right font-semibold ${danger ? "text-coral-deep" : "text-mint-deep"}`}>−{m.auroc_drop_pct.toFixed(1)}%</td>
+                  <td className="readout py-3 text-right text-bone-dim">
+                    {m.internal.best_f1 != null && m.external.best_f1 != null
+                      ? <><span className="text-mint-deep">{f3(m.internal.best_f1)}</span> → <span className="text-coral-deep">{f3(m.external.best_f1)}</span></>
+                      : "—"}
+                  </td>
                   <td className="py-3 text-right"><RelianceBar v={m.process_reliance_ratio} /></td>
                 </tr>
               );
