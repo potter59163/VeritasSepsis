@@ -23,6 +23,7 @@ context -- only the aggregate metrics this script prints/writes are safe.
 """
 from __future__ import annotations
 
+import argparse
 import os
 import time
 
@@ -59,6 +60,15 @@ def _label_and_merge():
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--labels-only", action="store_true",
+                     help="run just the Sepsis-3 labeling step and print prevalence, "
+                          "then stop -- a fast (~1-2min) sanity check on a labeling "
+                          "change before committing to the full ~40min train+validate+"
+                          "SHAP run. Re-run without this flag once the prevalence looks "
+                          "reasonable.")
+    args = ap.parse_args()
+
     assert C.DATA_SOURCE == "real_demo", "expected VERITAS_DATA_SOURCE=real_demo"
     for ds in (C.INTERNAL_DATASET, C.EXTERNAL_DATASET):
         d = C.ACTIVE_DATA_DIR / ds
@@ -75,6 +85,12 @@ def main():
 
     print("\n[1/4] Sepsis-3 labeling of the real extractions ...")
     _label_and_merge()
+
+    if args.labels_only:
+        print(f"\n--labels-only: stopping here after {time.time() - t0:.1f}s "
+              f"(skipped train/validate/SHAP). Re-run without --labels-only for the "
+              f"full pipeline once this prevalence looks reasonable.")
+        return
 
     print("\n[2/4] Training XGBoost models on real MIMIC (physio / obs-process / combined) ...")
     from research.train.train_xgboost import train_all
