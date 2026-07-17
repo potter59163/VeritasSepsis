@@ -14,7 +14,7 @@ from sklearn.metrics import roc_auc_score
 from research import config as C
 from research.features.build_features import build_feature_matrix
 from research.baselines.clinical_scores import qsofa_series, news2_series, gcs_last_series
-from research.labeling.sepsis3 import hourly_sofa
+from research.labeling.sepsis3 import hourly_sofa, suspected_infection_hour
 
 _SOFA_VARS = ["spo2", "platelet", "bilirubin", "map", "gcs", "creatinine"]
 
@@ -116,6 +116,28 @@ def sofa_readiness_by_variable(dataset: str):
             print(f"  {var:12s}  never measured: {never/n_stays:>6.1%}   (never present at all in this dataset)")
 
 
+def suspicion_coverage_check(dataset: str):
+    """Fast (seconds, not minutes), aggregate-only check: what fraction of
+    stays even have a valid suspected-infection pairing (culture+antibiotic
+    within the configured windows) at all? label_sepsis() sets onset=-1
+    immediately for any stay without one, regardless of SOFA/sofa_ready --
+    so if this coverage rate is already tiny for a dataset, no amount of
+    SOFA-gate tuning can ever raise its septic-stay count. Only reads
+    stays.csv + events.csv (not the much larger hourly.csv).
+    """
+    stays = pd.read_csv(C.ACTIVE_DATA_DIR / dataset / "stays.csv")
+    events = pd.read_csv(C.ACTIVE_DATA_DIR / dataset / "events.csv")
+    n_stays = stays["stay_id"].nunique()
+    susp = suspected_infection_hour(events)
+    n_cult = events.loc[events["event_type"] == "culture", "stay_id"].nunique()
+    n_abx = events.loc[events["event_type"] == "antibiotic", "stay_id"].nunique()
+    print(f"\n=== suspected-infection coverage ({dataset}, n={n_stays} stays) ===")
+    print(f"  stays with >=1 culture event:     {n_cult/n_stays:>6.1%}")
+    print(f"  stays with >=1 antibiotic event:  {n_abx/n_stays:>6.1%}")
+    print(f"  stays with a VALID suspicion pair (both, correctly windowed): "
+          f"{len(susp)/n_stays:>6.1%}")
+
+
 def stratified_check(df: pd.DataFrame):
     """Does qsofa/news2 recover an above-chance AUROC once we remove septic
     stays whose onset is so early (<= PREDICTION_HORIZON_H) that EVERY
@@ -148,4 +170,10 @@ def stratified_check(df: pd.DataFrame):
 
 
 if __name__ == "__main__":
-    run()
+    import sys
+    if "--suspicion-only" in sys.argv:
+        # seconds, not minutes -- only reads stays.csv + events.csv
+        suspicion_coverage_check(C.INTERNAL_DATASET)
+        suspicion_coverage_check(C.EXTERNAL_DATASET)
+    else:
+        run()
