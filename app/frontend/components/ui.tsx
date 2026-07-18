@@ -30,6 +30,18 @@ export function AnimatedNumber({
   useEffect(() => {
     const from = fromRef.current;
     const to = value;
+
+    // rAF is suspended in hidden/background tabs and when the user asks for
+    // reduced motion — in those cases the tween would never run and the readout
+    // would be stuck on the previous value. Commit the number directly instead.
+    const reduced = typeof window !== "undefined"
+      && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if ((typeof document !== "undefined" && document.hidden) || reduced) {
+      setDisplay(to);
+      fromRef.current = to;
+      return;
+    }
+
     const start = performance.now();
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / duration);

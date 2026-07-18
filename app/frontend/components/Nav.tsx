@@ -7,6 +7,7 @@ import { Icon, type IconName } from "@/components/Icon";
 
 const LINKS: { href: string; key: string; icon: IconName }[] = [
   { href: "/", key: "nav.home", icon: "stethoscope" },
+  { href: "/cheating", key: "nav.cheating", icon: "film" },
   { href: "/features", key: "nav.features", icon: "sparkles" },
 ];
 
