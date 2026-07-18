@@ -205,7 +205,7 @@ export default function Home() {
       </div>
 
       {/* ── Teaser → features page ── */}
-      <Link href="/features" className="card card-pad group mt-8 flex flex-col items-start gap-3 transition-transform hover:-translate-y-0.5 sm:flex-row sm:items-center sm:justify-between">
+      <Link href="/cheating" className="card card-pad group mt-8 flex flex-col items-start gap-3 transition-transform hover:-translate-y-0.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
           <Icon name="sparkles" size={22} className="mt-0.5 shrink-0 text-mint" />
           <div>

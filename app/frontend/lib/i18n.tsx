@@ -296,6 +296,11 @@ const en: Record<string, string> = {
   "ch.data.title": "About these numbers",
   "ch.data.body": "Every figure on this page comes from real de-identified ICU records (MIMIC-IV and eICU-CRD) used under a PhysioNet Data Use Agreement. Only aggregate results are shown here — no patient record is stored in or served by this site.",
   "ch.cta": "Try the predictor",
+
+  "feat.cheatlink.kicker": "The cross-hospital evidence",
+  "feat.cheatlink.title": "Does it still work at a hospital it has never seen?",
+  "feat.cheatlink.body": "That question has its own page, with the real MIMIC-IV → eICU numbers and a switch that lets you catch a model cheating.",
+  "feat.cheatlink.cta": "See the Cheating AI",
 };
 
 const th: Record<string, string> = {
@@ -581,6 +586,11 @@ const th: Record<string, string> = {
   "ch.data.title": "เกี่ยวกับตัวเลขในหน้านี้",
   "ch.data.body": "ทุกตัวเลขในหน้านี้มาจากเวชระเบียนผู้ป่วยวิกฤตจริงที่ถอดตัวตนแล้ว (MIMIC-IV และ eICU-CRD) ภายใต้ข้อตกลงการใช้ข้อมูลของ PhysioNet และแสดงเฉพาะผลระดับภาพรวมเท่านั้น ไม่มีเวชระเบียนผู้ป่วยรายบุคคลถูกเก็บหรือส่งผ่านเว็บไซต์นี้",
   "ch.cta": "ลองใช้ตัวทำนาย",
+
+  "feat.cheatlink.kicker": "หลักฐานข้ามโรงพยาบาล",
+  "feat.cheatlink.title": "ย้ายไปโรงพยาบาลที่ไม่เคยเห็น ยังใช้ได้อยู่ไหม",
+  "feat.cheatlink.body": "คำถามนี้มีหน้าของตัวเอง พร้อมตัวเลขจริงจาก MIMIC-IV → eICU และปุ่มสลับที่ให้คุณจับแบบจำลองโกงได้ด้วยตัวเอง",
+  "feat.cheatlink.cta": "ดูหน้า AI ที่โกง",
 };
 
 const DICT: Record<Lang, Record<string, string>> = { en, th };
