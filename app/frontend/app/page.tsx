@@ -55,12 +55,13 @@ export default function Home() {
   const [vitals, setVitals] = useState<Record<string, number | "">>(() => ({ ...cases[0].vitals }));
   const [activeCase, setActiveCase] = useState<string>(cases[0].id);
   const [result, setResult] = useState<PredictResponse | null>(cases[0].result);
+  const [resultSource, setResultSource] = useState<"precomputed" | "live">("precomputed");
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [missing, setMissing] = useState<Set<string>>(new Set());
 
   function loadCase(c: DemoCase & { result: PredictResponse }) {
-    setVitals({ ...c.vitals }); setActiveCase(c.id); setResult(c.result); setNote(null); setMissing(new Set());
+    setVitals({ ...c.vitals }); setActiveCase(c.id); setResult(c.result); setResultSource("precomputed"); setNote(null); setMissing(new Set());
   }
   function setField(k: string, raw: string) {
     setActiveCase("");
@@ -88,7 +89,7 @@ export default function Home() {
     setLoading(true); setNote(null);
     const payload: Record<string, number | null> = {};
     for (const k of Object.keys(vitals)) payload[k] = vitals[k] === "" ? null : (vitals[k] as number);
-    try { setResult(await predict(payload, "physio_only")); }
+    try { setResult(await predict(payload, "physio_only")); setResultSource("live"); }
     catch (err) {
       if (err instanceof ValidationError) {
         setMissing(new Set(err.fields.map((f) => f.field)));
@@ -96,7 +97,7 @@ export default function Home() {
         return;
       }
       const bundled = cases.find((c) => c.id === activeCase);
-      if (bundled) { setResult(bundled.result); setNote(t("predict.offline.bundled")); }
+      if (bundled) { setResult(bundled.result); setResultSource("precomputed"); setNote(t("predict.offline.bundled")); }
       else setNote(t("predict.offline.custom"));
     } finally { setLoading(false); }
   }
@@ -179,6 +180,7 @@ export default function Home() {
                   <div className="flex items-center"><SectionLabel>{t("predict.risk")}</SectionLabel><Info text={t("predict.risk.tip")} /></div>
                   {b && <Tag tone={b.tone === "alarm" ? "deceit" : b.tone === "watch" ? "sun" : "veritas"}><Icon name={b.icon} size={13} /> {b.label}</Tag>}
                 </div>
+                <div className="mb-4 mt-1"><SourceBadge source={resultSource} t={t} /></div>
                 <div className="grid items-center gap-6 sm:grid-cols-[auto_1fr]">
                   <RiskGauge value={result!.risk_probability} sub={t("predict.gauge.sub")} />
                   <Baselines result={result!} t={t} />
@@ -214,6 +216,18 @@ export default function Home() {
         <span className="btn btn-primary btn-sm shrink-0">{t("home.teaser.cta")}</span>
       </Link>
     </div>
+  );
+}
+
+function SourceBadge({ source, t }: { source: "precomputed" | "live"; t: (k: string) => string }) {
+  const live = source === "live";
+  const c = live ? "text-mint-deep border-mint/40 bg-mint-soft" : "text-sun border-sun/40 bg-sun-soft";
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-1 font-display text-[11px] font-semibold ${c}`}>
+      <Icon name={live ? "activity" : "clock"} size={13} />
+      {t(live ? "predict.source.live" : "predict.source.precomputed")}
+      <Info text={t(live ? "predict.source.live.tip" : "predict.source.precomputed.tip")} />
+    </span>
   );
 }
 
