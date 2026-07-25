@@ -17,7 +17,7 @@ const en: Record<string, string> = {
   "nav.features": "How it works",
 
   "footer.left": "VeritasSepsis · TICTA 2026 · Decision support, not a diagnosis.",
-  "footer.right": "Built on synthetic demo data. No real patient records.",
+  "footer.right": "Demo model: synthetic data. Validation: real de-identified ICU records under a PhysioNet DUA.",
 
   // ── Home = the predictor ──
   "home.eyebrow": "Free, takes 30 seconds",
@@ -206,7 +206,7 @@ const en: Record<string, string> = {
   "feat.robust.yaxis": "still accurate (AUROC)",
   "feat.robust.note": "Held-out MIMIC test set, physiology-only model, seeded. Even with half the data missing, AUROC stays ~0.90. Synthetic data — see the honest note below.",
   "feat.note.title": "One honest note",
-  "feat.note.body": "The cross-hospital and SHAP numbers above are confirmed on real, credentialed MIMIC-IV and eICU data, not just synthetic — see the real-data validation section. The early-warning and robustness charts on this page are still synthetic while we extend the same pipeline to them: real method, real cross-hospital result, two charts still pending real data.",
+  "feat.note.body": "The early-warning and robustness charts on this page still run on synthetic data while we extend the same pipeline to them. The cross-hospital and SHAP results are confirmed on real, credentialed MIMIC-IV and eICU data — see the Cheating AI page: real method, real cross-hospital result, two charts still pending real data.",
   "feat.cta": "Try the risk checker",
 
   "model.physio": "Physiology",
@@ -309,7 +309,7 @@ const th: Record<string, string> = {
   "nav.features": "รู้จักเรา",
 
   "footer.left": "VeritasSepsis · TICTA 2026 · เครื่องมือช่วยตัดสินใจ ไม่ใช่การวินิจฉัย",
-  "footer.right": "ใช้ข้อมูลสาธิตสังเคราะห์ ไม่มีข้อมูลผู้ป่วยจริง",
+  "footer.right": "โมเดลสาธิต: ข้อมูลสังเคราะห์ · ผลตรวจสอบ: เวชระเบียนจริงภายใต้ DUA ของ PhysioNet",
 
   // ── หน้าแรก = ตัวเช็กความเสี่ยง ──
   "home.eyebrow": "ฟรี ใช้เวลาแค่ 30 วินาที",
@@ -498,7 +498,7 @@ const th: Record<string, string> = {
   "feat.robust.yaxis": "ยังแม่น (AUROC)",
   "feat.robust.note": "ชุดทดสอบภายใน MIMIC โมเดลอาการจริงล้วน กำหนด seed คงที่ แม้ข้อมูลหายไปครึ่งหนึ่ง AUROC ยังราว 0.90 เป็นข้อมูลสังเคราะห์ ดูหมายเหตุตามตรงด้านล่าง",
   "feat.note.title": "หมายเหตุตามตรง",
-  "feat.note.body": "ตัวเลขข้ามโรงพยาบาลและ SHAP ด้านบนยืนยันแล้วบนข้อมูลจริงที่ผ่าน credential ของ MIMIC-IV และ eICU ไม่ใช่แค่ข้อมูลสังเคราะห์ — ดูหัวข้อ real-data validation ด้านบน ส่วนกราฟเตือนล่วงหน้าและความทนทานต่อข้อมูลเสียในหน้านี้ยังเป็นข้อมูลสังเคราะห์ ระหว่างที่ขยาย pipeline เดียวกันไปใช้กับสองส่วนนี้ต่อ — วิธีการจริง ผลข้ามโรงพยาบาลจริง เหลืออีกสองกราฟที่รอข้อมูลจริง",
+  "feat.note.body": "กราฟเตือนล่วงหน้าและความทนทานต่อข้อมูลเสียในหน้านี้ยังเป็นข้อมูลสังเคราะห์ ระหว่างที่ขยาย pipeline เดียวกันไปใช้กับสองส่วนนี้ต่อ ส่วนผลข้ามโรงพยาบาลและ SHAP ยืนยันแล้วบนข้อมูลจริงที่ผ่าน credential ของ MIMIC-IV และ eICU — ดูได้ที่หน้า AI ที่โกง วิธีการจริง ผลข้ามโรงพยาบาลจริง เหลืออีกสองกราฟที่รอข้อมูลจริง",
   "feat.cta": "ลองเช็กความเสี่ยงเลย",
 
   "model.physio": "อาการจริง",
