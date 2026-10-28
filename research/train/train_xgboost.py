@@ -30,7 +30,11 @@ from research.features.build_features import build_feature_matrix, get_feature_c
 MODEL_NAMES = {"A_physio": "physio_only", "B_obs": "obsproc_only", "AB_combined": "combined"}
 
 
-def _xgb_params(scale_pos_weight: float) -> dict:
+def _xgb_params() -> dict:
+    # No scale_pos_weight: re-weighting positives by neg/pos (~11x on the real
+    # MIMIC hours) scales every predicted odds by roughly that factor, so Brier/
+    # ECE would measure the weighting instead of the cross-hospital calibration
+    # drift RQ3 asks about (it gave an internal ECE of ~0.20 at AUROC 0.90).
     return dict(
         n_estimators=350,
         max_depth=5,
@@ -41,7 +45,6 @@ def _xgb_params(scale_pos_weight: float) -> dict:
         min_child_weight=5,
         tree_method="hist",
         eval_metric="aucpr",
-        scale_pos_weight=scale_pos_weight,
         random_state=C.SEED,
         n_jobs=0,
     )
@@ -74,9 +77,7 @@ def train_all(test_size: float = 0.30):
         X_tr, y_tr = train_df[cols], train_df["label"].values
         X_te, y_te = test_df[cols], test_df["label"].values
 
-        pos, neg = y_tr.sum(), len(y_tr) - y_tr.sum()
-        spw = float(neg / max(1, pos))
-        clf = xgb.XGBClassifier(**_xgb_params(spw))
+        clf = xgb.XGBClassifier(**_xgb_params())
         clf.fit(X_tr, y_tr)
 
         # internal-test metrics

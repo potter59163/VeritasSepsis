@@ -562,6 +562,7 @@ def plot_reliability(curves, n_bins=10, strategy="uniform"):
 - For the **"Cheating AI" demo:** compute `calibration_report` for **[A only], [B only], [A+B]** on **both** MIMIC (internal) and eICU (external). Headline numbers = **Δ = ece_eicu − ece_mimic** and the **AUROC drop**. Expect A+B / B-only to show large external ECE+Brier blowup with small AUROC change (the cheating signature); A-only stays stable.
 - Keep `n_bins` and `strategy` **identical** across hospitals and feature sets — persist in config, log seed.
 - Report Brier and ECE as **deltas**, not absolutes (absolute Brier is tiny under imbalance).
+- **Don't train with class weights (`scale_pos_weight`) when you report calibration.** Re-weighting positives by neg/pos scales the predicted odds by roughly that factor — on a toy task shaped like the real data (≈9.5% positives, AUROC 0.905), ECE was 0.169 with `scale_pos_weight` and 0.020 without, at the same AUROC. `train/train_xgboost.py` trains unweighted.
 
 ---
 
