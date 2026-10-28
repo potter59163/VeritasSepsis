@@ -23,13 +23,19 @@ from research import config as C
 from research.features.physiological import add_physio_features
 from research.features.observation_process import add_obs_features
 
-META_COLS = ["stay_id", "hour", "dataset", "hospital_id",
+META_COLS = ["stay_id", "patient_id", "hour", "dataset", "hospital_id",
              "sepsis", "onset_hour", "los_hours", "label"]
 
 
 def _load(dataset: str):
     ddir = C.ACTIVE_DATA_DIR / dataset
     stays = pd.read_csv(ddir / "stays.csv")
+    if "patient_id" not in stays:
+        # extracted before patient_id existed: each stay counts as its own
+        # patient, so a readmitted patient can straddle train/test -- re-extract
+        print(f"[features] {dataset}: stays.csv has no patient_id -- falling back to "
+              f"stay_id; re-run the extractor to split by patient")
+        stays["patient_id"] = stays["stay_id"]
     hourly = pd.read_csv(ddir / "hourly.csv")
     return stays, hourly
 
@@ -60,7 +66,8 @@ def _feature_batch(stays_batch: pd.DataFrame, hourly: pd.DataFrame,
     obs = add_obs_features(grid, window=lookback)
     feats = phys.join(obs, how="outer").reset_index()
 
-    meta = stays_batch[["stay_id", "dataset", "hospital_id", "sepsis", "onset_hour", "los_hours"]]
+    meta = stays_batch[["stay_id", "patient_id", "dataset", "hospital_id",
+                        "sepsis", "onset_hour", "los_hours"]]
     df = feats.merge(meta, on="stay_id", how="left")
 
     # per-hour label + drop at/after onset for septic stays

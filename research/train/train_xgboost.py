@@ -6,9 +6,11 @@ Trains on the INTERNAL hospital (MIMIC) only. The three models
 `save_model` (.json) plus a sidecar metadata JSON (feature order, imputation
 medians, internal metrics, versions, seed) — never pickle (REFERENCE.md §6.2).
 
-Splitting is GROUP-wise on stay_id so no patient's hours straddle train/test
-(prevents leakage). The held-out internal-test stay_ids are persisted so the
-validation step scores the same split.
+Splitting is GROUP-wise on patient_id so none of a patient's stays (or hours)
+straddle train/test -- MIMIC patients can have several ICU stays, so grouping
+on stay_id alone leaked a readmitted patient across the split. The held-out
+internal-test stay_ids are persisted so the validation step scores the same
+split.
 """
 from __future__ import annotations
 
@@ -49,17 +51,20 @@ def train_all(test_size: float = 0.30):
     print(f"[train] building MIMIC feature matrix (seed={C.SEED}) ...")
     df = build_feature_matrix(C.INTERNAL_DATASET)
 
-    # group split by stay so a patient is wholly in train OR test
+    # group split by patient so all of a patient's stays are wholly in train OR test
     gss = GroupShuffleSplit(n_splits=1, test_size=test_size, random_state=C.SEED)
-    tr_idx, te_idx = next(gss.split(df, groups=df["stay_id"]))
+    tr_idx, te_idx = next(gss.split(df, groups=df["patient_id"]))
     train_df, test_df = df.iloc[tr_idx], df.iloc[te_idx]
-    print(f"[train] train rows={len(train_df)} stays={train_df.stay_id.nunique()} | "
-          f"test rows={len(test_df)} stays={test_df.stay_id.nunique()} | "
+    print(f"[train] train rows={len(train_df)} stays={train_df.stay_id.nunique()} "
+          f"patients={train_df.patient_id.nunique()} | "
+          f"test rows={len(test_df)} stays={test_df.stay_id.nunique()} "
+          f"patients={test_df.patient_id.nunique()} | "
           f"train prev={train_df.label.mean():.4f}")
 
     # persist split for reproducible validation
     (C.ARTIFACTS_DIR / "split.json").write_text(json.dumps({
         "internal_test_stays": sorted(test_df.stay_id.unique().tolist()),
+        "split_by": "patient_id",
         "test_size": test_size, "seed": C.SEED,
     }))
 

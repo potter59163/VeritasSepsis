@@ -111,7 +111,7 @@ def export_eicu(project: str):
     lab_names = ",".join(f"'{n}'" for n in EICU_LAB_NAMES)
 
     _write(_run(f"""
-        SELECT patientunitstayid, gender, age, hospitalid, unitdischargeoffset
+        SELECT patientunitstayid, uniquepid, gender, age, hospitalid, unitdischargeoffset
         FROM `{EICU_DS}.patient`
     """, project), EICU_OUT / "patient.csv.gz")
 
@@ -139,7 +139,7 @@ def export_eicu(project: str):
     """, project), EICU_OUT / "microLab.csv.gz")
 
     _write(_run(f"""
-        SELECT patientunitstayid, drugstartoffset, drugname
+        SELECT patientunitstayid, drugstartoffset, drugname, drugordercancelled
         FROM `{EICU_DS}.medication`
         WHERE drugstartoffset IS NOT NULL AND ({_ABX_SQL_OR_EICU})
     """, project), EICU_OUT / "medication.csv.gz")

@@ -3,8 +3,9 @@ SHAP analysis — quantify how much each model leans on the observation-process
 "cheat" (RQ2) and link that reliance to the cross-hospital drop (RQ4).
 
 process_reliance_ratio = Σ|SHAP| over obs__* features / Σ|SHAP| over all features
-computed on the A+B (combined) model. A high ratio means the model's accuracy is
-built on measurement behaviour rather than physiology.
+computed on the A+B (combined) model, over a sample of held-out internal-test
+rows (never training rows). A high ratio means the model's accuracy is built on
+measurement behaviour rather than physiology.
 
 RQ4: across the three feature-set models, plot/compare B-reliance vs AUROC drop.
 By construction physio_only has reliance 0 and obsproc_only reliance 1; the
@@ -41,14 +42,19 @@ def _mean_abs_shap(clf, X: pd.DataFrame) -> pd.Series:
 
 
 def run(sample_n: int = 4000):
+    # explain the held-out internal-test stays -- the rows the internal metrics
+    # are scored on -- not rows the models were fit to
+    split = json.loads((C.ARTIFACTS_DIR / "split.json").read_text())
+    test_stays = set(split["internal_test_stays"])
     df = build_feature_matrix(C.INTERNAL_DATASET)
+    df = df[df["stay_id"].isin(test_stays)].reset_index(drop=True)
     rng = np.random.default_rng(C.SEED)
     if len(df) > sample_n:
         df = df.iloc[rng.choice(len(df), sample_n, replace=False)].reset_index(drop=True)
 
     cross = json.loads((C.OUTPUTS_DIR / "cross_hospital.json").read_text())
 
-    out = {"models": {}, "rq4": []}
+    out = {"explained_on": "internal_test", "models": {}, "rq4": []}
     for fs, name in MODEL_NAMES.items():
         clf, meta = _load(name)
         cols = meta["feature_names"]

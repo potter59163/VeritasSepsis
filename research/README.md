@@ -23,7 +23,7 @@ Everything is seeded (`config.SEED = 42`) and reproducible.
 | Labeling | `labeling/sepsis3.py` | SOFA (6 organ systems), suspected infection (24h/72h windows), Sepsis-3 onset. Real-data path; validated against the synthetic ground truth. |
 | Features | `features/` | Group **A** physiology (`phys__var__{last,mean,max,min}`) and group **B** observation-process (`obs__var__{count,interval,missing}`), kept in separate modules so the A/B/A+B ablation is leak-free. |
 | Baselines | `baselines/clinical_scores.py` | qSOFA and full NEWS2 — the rule-based comparators (RQ1). |
-| Train | `train/train_xgboost.py` | One XGBoost per feature set on MIMIC, group-split by `stay_id`. Saves `.json` weights + sidecar meta (feature order, medians, metrics, versions, seed). |
+| Train | `train/train_xgboost.py` | One XGBoost per feature set on MIMIC, group-split by `patient_id` (all of a patient's stays on one side). Saves `.json` weights + sidecar meta (feature order, medians, metrics, versions, seed). |
 | Validate | `validate/` | Internal (MIMIC) vs external (eICU) AUROC/AUPRC + calibration (Brier/ECE/MCE), reliability & ROC points. |
 | SHAP | `shap_analysis/shap_explain.py` | Process-reliance ratio `Σ\|SHAP\|_obs / Σ\|SHAP\|_all` (RQ2) and its correlation with the cross-hospital drop (RQ4). |
 | Export | `export_product.py` | Aggregate results + model weights → `app/backend/data/` (and frontend mirror). **No patient rows cross this line.** |
@@ -44,7 +44,10 @@ RQ4: corr(process_reliance, auroc_drop) = +0.95
 The pipeline consumes one canonical intermediate (`stays.csv`, `hourly.csv`,
 `events.csv`). Point `research/data/generated/` at extractions from real,
 credentialed MIMIC-IV / eICU (processed **locally only** — DUA) with the same
-columns and every downstream stage runs unchanged.
+columns and every downstream stage runs unchanged. `stays.csv` carries a
+`patient_id` (MIMIC `subject_id`, eICU `uniquepid`) so no patient's stays land
+on both sides of the train/test split; extractions made before it existed fall
+back to `stay_id` with a warning — re-run the extractors.
 
 ## Caveats (stated honestly)
 

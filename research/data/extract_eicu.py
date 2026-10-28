@@ -43,7 +43,7 @@ import pandas as pd
 from research import config as C
 from research.data.extract_common import (
     bucket_hourly, clip_physio, is_antibiotic, write_canonical,
-    read_chunks, hour_partial, combine_hour_partials,
+    read_chunks, hour_partial, combine_hour_partials, fio2_fraction, csv_columns,
 )
 
 RAW = C.DATA_DIR / os.environ.get("EICU_RAW_DIR", "eicu_full")
@@ -74,8 +74,12 @@ def _parse_age(age) -> float:
 
 
 def _build_stays():
-    p = pd.read_csv(RAW / "patient.csv.gz",
-                     usecols=["patientunitstayid", "gender", "age", "hospitalid", "unitdischargeoffset"])
+    path = RAW / "patient.csv.gz"
+    # uniquepid links one patient's repeat unit stays; bq_export.py output from
+    # before it was added to the query lacks it
+    has_pid = "uniquepid" in csv_columns(path)
+    p = pd.read_csv(path, usecols=["patientunitstayid", "gender", "age", "hospitalid",
+                                   "unitdischargeoffset"] + (["uniquepid"] if has_pid else []))
     p["age"] = p["age"].apply(_parse_age)
     p["sex"] = p["gender"].map({"Male": "M", "Female": "F"})
     p["los_hours"] = (p["unitdischargeoffset"] / 60.0)
@@ -84,9 +88,15 @@ def _build_stays():
     p["los_hours"] = p["los_hours"].astype(int)
     p["stay_id"] = "EICU-" + p["patientunitstayid"].astype(str)
     p["hospital_id"] = "eICU-" + p["hospitalid"].astype(str)
+    if has_pid:
+        p["patient_id"] = "EICU-P" + p["uniquepid"].astype(str)
+    else:
+        print("[extract_eicu] patient.csv.gz has no uniquepid -- patient_id falls back to stay_id")
+        p["patient_id"] = p["stay_id"]
 
     stays = pd.DataFrame({
         "stay_id": p["stay_id"],
+        "patient_id": p["patient_id"],
         "dataset": C.EXTERNAL_DATASET,
         "hospital_id": p["hospital_id"],
         "age": p["age"].astype(int),
@@ -183,8 +193,7 @@ def _hourly_from_apache_snapshot(key: pd.DataFrame) -> pd.DataFrame:
     gcs_out = pd.DataFrame({"stay_id": gcs["stay_id"], "hour": 0, "variable": "gcs",
                              "value": gcs["value"], "n_meas": 1})
 
-    fio2 = a[a["fio2"] > 0].copy()
-    fio2["value"] = (fio2["fio2"] / 100.0).clip(0.21, 1.0)
+    fio2 = a.assign(value=fio2_fraction(a["fio2"])).dropna(subset=["value"])
     fio2_out = pd.DataFrame({"stay_id": fio2["stay_id"], "hour": 0, "variable": "fio2",
                               "value": fio2["value"], "n_meas": 1})
 
@@ -198,11 +207,21 @@ def _events(key: pd.DataFrame) -> pd.DataFrame:
     micro["hour"] = (micro["culturetakenoffset"] / 60.0).clip(lower=0).astype(int)
     cult = micro.assign(event_type="culture")[["stay_id", "hour", "event_type"]]
 
-    # antibiotics: stream medication, keep antibiotic orders only
+    # antibiotics: stream medication, keep antibiotic orders only -- minus orders
+    # flagged cancelled, which were never given. bq_export.py output from before
+    # the column was added to its query lacks it.
+    med_path = RAW / "medication.csv.gz"
+    has_cancel = "drugordercancelled" in csv_columns(med_path)
+    if not has_cancel:
+        print("[extract_eicu] medication.csv.gz has no drugordercancelled -- cancelled orders kept")
+    med_cols = ["patientunitstayid", "drugstartoffset", "drugname"] + (
+        ["drugordercancelled"] if has_cancel else [])
     kept = []
-    for ch in read_chunks(RAW / "medication.csv.gz",
-                          ["patientunitstayid", "drugstartoffset", "drugname"], CHUNK):
-        ch = ch[is_antibiotic(ch["drugname"]) & ch["drugstartoffset"].notna()]
+    for ch in read_chunks(med_path, med_cols, CHUNK):
+        keep = is_antibiotic(ch["drugname"]) & ch["drugstartoffset"].notna()
+        if has_cancel:
+            keep &= ch["drugordercancelled"].astype(str).str.strip().str.lower().ne("yes")
+        ch = ch[keep]
         if len(ch):
             kept.append(ch)
     med = (pd.concat(kept, ignore_index=True) if kept

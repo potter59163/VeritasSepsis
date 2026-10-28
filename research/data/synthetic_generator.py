@@ -31,8 +31,10 @@ OUTPUT CONTRACT (the canonical intermediate the rest of the pipeline consumes;
 real-data extraction will later produce the exact same three tables):
 
   stays.csv    one row per ICU stay
-               [stay_id, dataset, hospital_id, age, sex, los_hours,
-                sepsis, onset_hour]   (onset_hour = -1 if never septic)
+               [stay_id, patient_id, dataset, hospital_id, age, sex, los_hours,
+                sepsis, onset_hour]   (onset_hour = -1 if never septic;
+                                       patient_id groups a patient's stays --
+                                       the train/test split unit)
 
   hourly.csv   long, SPARSE measurement table (only hours actually measured)
                [stay_id, hour, variable, value, n_meas]
@@ -227,7 +229,8 @@ def _generate_stay(stay_id, dataset, prof, rng):
             rows.append((stay_id, int(h), var, round(val, 3), int(n_meas[h])))
 
     stay_rec = dict(
-        stay_id=stay_id, dataset=dataset, hospital_id=prof.hospital_id,
+        stay_id=stay_id, patient_id=stay_id,     # one stay per synthetic patient
+        dataset=dataset, hospital_id=prof.hospital_id,
         age=age, sex=sex, los_hours=los,
         sepsis=int(septic), onset_hour=int(onset),
     )

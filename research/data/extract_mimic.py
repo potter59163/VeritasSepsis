@@ -35,7 +35,7 @@ import pandas as pd
 from research import config as C
 from research.data.extract_common import (
     bucket_hourly, clip_physio, attribute_to_stay, is_antibiotic, write_canonical,
-    read_chunks, hour_partial, combine_hour_partials,
+    read_chunks, hour_partial, combine_hour_partials, fio2_fraction,
 )
 
 RAW = C.DATA_DIR / os.environ.get("MIMIC_RAW_DIR", "mimic_full")
@@ -55,7 +55,7 @@ VITAL_ITEMS = {
     "spo2": [220277],                            # "O2 saturation pulseoxymetry"
 }
 GCS_ITEMS = {"eye": [220739], "verbal": [223900], "motor": [223901]}
-FIO2_ITEM = [223835]      # "Inspired O2 Fraction" -- charted as 0-100 (%), needs /100
+FIO2_ITEM = [223835]      # "Inspired O2 Fraction" -- mostly 0-100 (%), some 0-1; see fio2_fraction()
 TEMP_C_ITEM = [223762]
 TEMP_F_ITEM = [223761]
 
@@ -101,6 +101,8 @@ def _build_stays_and_key():
 
     stays = pd.DataFrame({
         "stay_id": ID_PREFIX + df["stay_id"].astype(str),
+        # a patient can have several ICU stays -- train/test split on this, not stay_id
+        "patient_id": ID_PREFIX + "P" + df["subject_id"].astype(str),
         "dataset": C.INTERNAL_DATASET,
         "hospital_id": "MIMIC-BIDMC",
         "age": df["age"].astype(int),
@@ -143,7 +145,10 @@ def _hourly_from_chartevents(key: pd.DataFrame) -> pd.DataFrame:
         temp = pd.concat([tc[["stay_id", "hour", "value"]], tf[["stay_id", "hour", "value"]]])
         temp_parts.append(hour_partial(temp, "stay_id", "hour", "value"))
 
+        # unit-normalise each reading BEFORE bucketing, so "last of the hour" is
+        # always a valid fraction (unusable readings become NaN and drop out)
         fio2 = ch[ch["itemid"].isin(FIO2_ITEM)].rename(columns={"valuenum": "value"})
+        fio2 = fio2.assign(value=fio2_fraction(fio2["value"]))
         fio2_parts.append(hour_partial(fio2[["stay_id", "hour", "value"]], "stay_id", "hour", "value"))
 
         for name, ids in GCS_ITEMS.items():
@@ -160,8 +165,7 @@ def _hourly_from_chartevents(key: pd.DataFrame) -> pd.DataFrame:
     b.insert(2, "variable", "temperature")
     frames.append(b[COLS])
 
-    b = combine_hour_partials(fio2_parts)
-    b["value"] = (b["value"] / 100.0).clip(0.21, 1.0)   # charted as % -> fraction
+    b = combine_hour_partials(fio2_parts)            # already a fraction (fio2_fraction)
     b.insert(2, "variable", "fio2")
     frames.append(b[COLS])
 

@@ -46,6 +46,7 @@ SOFA originates from Vincent et al. 1996. Score each system independently 0–4,
 
 - Scores **3 and 4 are gated on mechanical ventilation / respiratory support**. Without a vent flag you will **overscore** — in MIMIC use the ventilation derived table, in eICU use respiratory-care charting; **if absent, cap respiration at 2**.
 - If FiO₂ unavailable, MIT-LCP falls back to **SpO₂/FiO₂**.
+- **This project scores S/F only for SpO₂ ≤ 97%** (`config.SF_MAX_VALID_SPO2`); higher readings score 0. The S/F cut-offs (512/357/214/89) only hold below that, and on room air even SpO₂ 100% gives S/F 476 < 512 — without the cap every patient scores 1 respiration point.
 
 #### Coagulation — platelets (×10³/µL)
 
@@ -413,6 +414,9 @@ Emit **two schemas** mirroring the real tables:
 - Temperature comes in **°F (223761)** and **°C (223762)** — normalize to °C.
 - Same concept has several itemids (BP source) — coalesce with a priority order.
 - eICU `vitalPeriodic` is **unvalidated monitor data** with noise/zeros — **clip to physiologic ranges**.
+- FiO₂ is charted in **mixed units** (MIMIC 223835 mostly %, some fractions; eICU `apacheApsVar.fio2` %, `-1` = not recorded). `extract_common.fio2_fraction()` applies mimic-code's rule per reading, before hourly bucketing: (0.2, 1] = fraction, [20, 100] = %, (1, 20) = an O₂ flow typed into the wrong field → dropped.
+- eICU `medication` keeps **cancelled orders** — drop `drugordercancelled = 'Yes'` before treating a drug start as a suspected-infection event.
+- Split train/test on the **patient** (MIMIC `subject_id`, eICU `uniquepid`), not the stay — patients have repeat ICU stays.
 - MIMIC has **no hospital id** (single site); eICU `hospitalid` (+ `wardid`/`unittype`) identifies the 20 demo hospitals — use it to treat eICU as external and to measure per-hospital variance in process distributions.
 
 > **DUA hard rule:** real patient data is processed **on local credentialed machines only**; never paste real rows into any LLM API. Build on demo/synthetic first.

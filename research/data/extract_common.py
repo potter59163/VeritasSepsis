@@ -100,6 +100,29 @@ def clip_physio(df: pd.DataFrame, variable: str) -> pd.DataFrame:
     return df
 
 
+def fio2_fraction(values: pd.Series) -> pd.Series:
+    """Normalise charted FiO2 to a 0.21-1.0 fraction, per raw reading.
+
+    Charting mixes units, so this follows MIT-LCP mimic-code's FiO2 cleaning:
+    (0.2, 1] is already a fraction, [20, 100] is a percentage, and (1, 20) is
+    almost always an O2 flow in L/min typed into the FiO2 field -> NaN (as is
+    anything else, e.g. eICU's -1 "not recorded"). Dividing every value by 100
+    would turn a charted 0.5 into 0.005, which then clips to room air.
+    Applied identically by both extractors.
+    """
+    v = pd.to_numeric(values, errors="coerce")
+    frac = v.where((v > 0.2) & (v <= 1.0))
+    pct = (v / 100.0).where((v >= 20) & (v <= 100))
+    return frac.fillna(pct).clip(0.21, 1.0)
+
+
+def csv_columns(path) -> list[str]:
+    """Column names of a csv(.gz) -- reads the header line only, no rows. Lets an
+    extractor use an optional column only when the export actually has it
+    (e.g. bq_export.py output from before a column was added to its query)."""
+    return list(pd.read_csv(path, nrows=0).columns)
+
+
 def attribute_to_stay(events: pd.DataFrame, key: pd.DataFrame, time_col: str) -> pd.DataFrame:
     """Attach a canonical stay_id + admit-relative hour to hadm/patient-level
     events (labs, cultures, prescriptions) that don't carry a stay_id directly.

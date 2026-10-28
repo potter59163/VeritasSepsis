@@ -13,6 +13,8 @@ real-data path and (b) validate our SOFA/onset logic against that ground truth.
 Simplifications for the synthetic/demo path (documented, not hidden):
   • Respiration uses SpO2/FiO2 as a PaO2/FiO2 surrogate and is CAPPED AT 2
     because no mechanical-ventilation flag is generated (REFERENCE.md §1.1).
+    S/F is only scored for SpO2 <= config.SF_MAX_VALID_SPO2 (97%); above that
+    the reading scores 0, otherwise room air alone would score 1 for everyone.
   • Cardiovascular uses MAP only (no vasopressor stream) → max subscore 1.
   • Renal uses creatinine only (no urine output).
 These caps are conservative; they only make labeling HARDER, never leak signal.
@@ -29,7 +31,9 @@ from research import config as C
 # SOFA sub-scores (each 0–4) — vectorised over a pandas Series
 # ─────────────────────────────────────────────────────────────
 def sofa_respiration(spo2: pd.Series, fio2: pd.Series, ventilated: pd.Series | None = None) -> pd.Series:
-    sf = spo2 / fio2.replace(0, np.nan)          # SpO2/FiO2 surrogate for PaO2/FiO2
+    # SpO2/FiO2 surrogate for PaO2/FiO2 -- only where SpO2 is low enough for S/F
+    # to mean anything (config.SF_MAX_VALID_SPO2); higher readings score 0
+    sf = (spo2 / fio2.replace(0, np.nan)).where(spo2 <= C.SF_MAX_VALID_SPO2)
     score = pd.Series(0, index=spo2.index, dtype="float")
     score = score.mask(sf < 512, 1)
     score = score.mask(sf < 357, 2)

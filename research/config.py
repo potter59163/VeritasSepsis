@@ -77,6 +77,13 @@ MIN_LOS_HOURS = 8
 # Sepsis-3: SOFA must rise by >= this amount to count as organ dysfunction.
 SOFA_DELTA_THRESHOLD = 2
 
+# SOFA respiration uses SpO2/FiO2 (S/F) in place of PaO2/FiO2, but S/F only maps
+# onto a PaO2/FiO2 band while SpO2 <= 97% -- above that the oxyhaemoglobin curve
+# is flat (the 512/357/214/89 cut-offs were derived on that range). Readings
+# above it score 0. Without this cap, room air (FiO2 0.21) gives at most
+# 100/0.21 = 476 < 512, i.e. one free respiration point for every patient.
+SF_MAX_VALID_SPO2 = 97
+
 # Suspected infection = first antibiotic administration (not culture+antibiotic
 # pairing -- eICU-CRD's microbiology table covers only ~1.5% of stays, a
 # documented eICU limitation, not a bug; verified via
