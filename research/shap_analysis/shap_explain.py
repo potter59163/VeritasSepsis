@@ -21,7 +21,7 @@ import shap
 import xgboost as xgb
 
 from research import config as C
-from research.features.build_features import build_feature_matrix, get_feature_columns
+from research.features.build_features import build_feature_matrix, get_feature_columns, model_inputs
 
 MODEL_NAMES = {"A_physio": "physio_only", "B_obs": "obsproc_only", "AB_combined": "combined"}
 
@@ -58,7 +58,7 @@ def run(sample_n: int = 4000):
     for fs, name in MODEL_NAMES.items():
         clf, meta = _load(name)
         cols = meta["feature_names"]
-        mabs = _mean_abs_shap(clf, df[cols])
+        mabs = _mean_abs_shap(clf, model_inputs(df, meta))
 
         obs_mass = float(mabs[[c for c in cols if c.startswith("obs__")]].sum())
         total_mass = float(mabs.sum())

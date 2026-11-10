@@ -21,7 +21,9 @@ import pandas as pd
 import xgboost as xgb
 
 from research import config as C
-from research.features.build_features import build_feature_matrix, get_feature_columns
+from research.features.build_features import (
+    build_feature_matrix, get_feature_columns, imputed_fraction, model_inputs,
+)
 from research.validate.calibration import calibration_report, reliability_points, roc_points
 from research.baselines.clinical_scores import qsofa_series, news2_series, gcs_last_series
 
@@ -48,6 +50,10 @@ def run():
         "prediction_horizon_h": C.PREDICTION_HORIZON_H, "seed": C.SEED,
         "internal_prevalence": float(mimic_test.label.mean()),
         "external_prevalence": float(eicu.label.mean()),
+        # rows per variable filled with the MIMIC-train median -- the residual
+        # missingness leak, and itself a cross-hospital difference worth reporting
+        "phys_imputed_fraction": {"internal": imputed_fraction(mimic_test),
+                                  "external": imputed_fraction(eicu)},
     }}
 
     print(f"\n{'feature set':14s} {'AUROC int':>9s} {'AUROC ext':>9s} {'drop%':>7s} "
@@ -57,10 +63,9 @@ def run():
 
     for fs, name in MODEL_NAMES.items():
         clf, meta = _load_model(name)
-        cols = meta["feature_names"]
 
-        pin = clf.predict_proba(mimic_test[cols])[:, 1]
-        pex = clf.predict_proba(eicu[cols])[:, 1]
+        pin = clf.predict_proba(model_inputs(mimic_test, meta))[:, 1]
+        pex = clf.predict_proba(model_inputs(eicu, meta))[:, 1]
         rin = calibration_report(mimic_test.label.values, pin, label=f"{name}@internal")
         rex = calibration_report(eicu.label.values, pex, label=f"{name}@external")
 

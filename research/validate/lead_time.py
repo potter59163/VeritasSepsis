@@ -19,7 +19,7 @@ import numpy as np
 import xgboost as xgb
 
 from research import config as C
-from research.features.build_features import build_feature_matrix
+from research.features.build_features import build_feature_matrix, model_inputs
 
 MODELS = {"physio_only": "A_physio", "combined": "AB_combined"}
 THRESHOLDS = [0.2, 0.5]          # product's "watch" and "high" bands
@@ -30,12 +30,12 @@ def _load(name: str):
     clf = xgb.XGBClassifier()
     clf.load_model(C.ARTIFACTS_DIR / f"{name}.json")
     meta = json.loads((C.ARTIFACTS_DIR / f"{name}.meta.json").read_text())
-    return clf, meta["feature_names"]
+    return clf, meta
 
 
-def _model_lead(df, clf, cols, threshold: float) -> dict:
+def _model_lead(df, clf, meta, threshold: float) -> dict:
     d = df.copy()
-    d["risk"] = clf.predict_proba(d[cols])[:, 1]
+    d["risk"] = clf.predict_proba(model_inputs(d, meta))[:, 1]
     leads = []
     n_septic = 0
     for _sid, g in d.groupby("stay_id"):
@@ -69,8 +69,8 @@ def run() -> dict:
            "n_septic_test": int(septic_test["stay_id"].nunique()), "models": {}}
     print(f"[lead_time] internal test septic stays: {out['n_septic_test']}")
     for name, _fs in MODELS.items():
-        clf, cols = _load(name)
-        out["models"][name] = {str(t): _model_lead(septic_test, clf, cols, t) for t in THRESHOLDS}
+        clf, meta = _load(name)
+        out["models"][name] = {str(t): _model_lead(septic_test, clf, meta, t) for t in THRESHOLDS}
         for t in THRESHOLDS:
             r = out["models"][name][str(t)]
             print(f"[lead_time] {name:12s} thr={t}: detect={r['detection_rate']:.0%} "

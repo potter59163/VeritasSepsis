@@ -7,7 +7,8 @@ mis-key numbers under pressure. A trustworthy decision-support tool should bend,
 not snap, under those conditions. We take the held-out MIMIC test set and inject
 three corruptions at increasing intensity, re-scoring at each level:
 
-  • missing  — randomly blank out a fraction of feature values (XGBoost imputes)
+  • missing  — randomly blank out a fraction of feature values (filled with the
+               training medians, exactly as at prediction time)
   • noise    — add Gaussian noise scaled by each feature's own spread
   • error    — decimal-point / gross data-entry mistakes on a fraction of cells
 
@@ -23,7 +24,7 @@ import xgboost as xgb
 from sklearn.metrics import roc_auc_score, average_precision_score
 
 from research import config as C
-from research.features.build_features import build_feature_matrix
+from research.features.build_features import build_feature_matrix, model_inputs
 
 MODEL = "physio_only"
 MISSING_LEVELS = [0.0, 0.1, 0.25, 0.5]        # fraction of cells blanked
@@ -46,13 +47,13 @@ def run() -> dict:
 
     df = build_feature_matrix(C.INTERNAL_DATASET)
     df = df[df["stay_id"].isin(test)].reset_index(drop=True)
-    X0 = df[cols].to_numpy(dtype=float)
+    X0 = model_inputs(df, meta).to_numpy(dtype=float)
     y = df["label"].to_numpy()
     stds = np.nanstd(X0, axis=0)
     rng = np.random.default_rng(C.SEED)
 
     out = {"model": MODEL, "n_test_rows": int(len(y)), "prevalence": float(y.mean()),
-           "baseline": _score(clf, df[cols], y), "corruptions": {}}
+           "baseline": _score(clf, model_inputs(df, meta), y), "corruptions": {}}
 
     def corrupt_missing(X, p):
         Xc = X.copy()
@@ -76,7 +77,7 @@ def run() -> dict:
         for lv in levels:
             Xc = X0 if lv == 0.0 else fn(X0, lv)
             import pandas as pd
-            s = _score(clf, pd.DataFrame(Xc, columns=cols), y)
+            s = _score(clf, model_inputs(pd.DataFrame(Xc, columns=cols), meta), y)
             series.append({"level": lv, **s})
             print(f"[robust] {name:8s} level={lv:<5} AUROC={s['auroc']:.3f} AUPRC={s['auprc']:.3f}")
         out["corruptions"][name] = series

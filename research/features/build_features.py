@@ -120,6 +120,24 @@ def get_feature_columns(df: pd.DataFrame, feature_set: str) -> list[str]:
     raise ValueError(f"unknown feature_set {feature_set!r}; use one of {C.FEATURE_SETS}")
 
 
+def model_inputs(df: pd.DataFrame, meta: dict) -> pd.DataFrame:
+    """The matrix a trained model actually sees: its feature columns, with the
+    phys__* gaps (hours before a variable's first measurement in the stay)
+    filled from the training-set medians stored in its meta. Training and every
+    scoring call go through here, so the physiology arm never sees a NaN; the
+    product backend fills a blank input with the same medians."""
+    fill = {c: v for c, v in meta.get("imputation_medians", {}).items() if c.startswith("phys__")}
+    return df[meta["feature_names"]].fillna(fill)
+
+
+def imputed_fraction(df: pd.DataFrame) -> dict:
+    """Share of rows per physiological variable that model_inputs() fills with
+    the training median. Report it: a tree can still single out that exact fill
+    value, so this is the residual missingness leak (PROJECT_CONTEXT §9.3)."""
+    return {c.split("__")[1]: float(df[c].isna().mean())
+            for c in df.columns if c.startswith("phys__") and c.endswith("__last")}
+
+
 def _main():
     for ds in (C.INTERNAL_DATASET, C.EXTERNAL_DATASET):
         df = build_feature_matrix(ds)

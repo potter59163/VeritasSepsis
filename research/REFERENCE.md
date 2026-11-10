@@ -244,6 +244,8 @@ The three CLAUDE.md-committed features:
 
 Aggregate each vital/lab per hour as **last / mean / max / min ONLY**. **Strictly NO count, NO time-since, NO missingness** derived from these. Vitals: temperature, HR, RR, BP (SBP/DBP/MBP), SpO₂. Labs: WBC, lactate, creatinine, platelet. This keeps the A-only ablation a clean physiology-only baseline.
 
+**No NaN may reach the model either** — XGBoost sends NaN down a learned default branch, which *is* a missingness indicator. A window with no measurement takes the carried-forward value (`features/physiological.py`); hours before a variable's first measurement get the training-set median (`build_features.model_inputs`, used by training and every scoring call). Report the filled share per variable (`phys_imputed_fraction` in each model's meta and in `cross_hospital.json`): a tree can still single out the exact fill value. On the synthetic cohort, with every physiology value shuffled and only the missingness pattern kept, a physiology-only model scored AUROC 0.758 with NaNs and 0.576 with this fill.
+
 ### 3.6 The Three Feature Sets (ablation)
 
 | Set | Contents | Expected behavior |

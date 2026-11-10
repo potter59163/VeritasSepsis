@@ -25,7 +25,9 @@ import xgboost as xgb
 from sklearn.model_selection import GroupShuffleSplit
 
 from research import config as C
-from research.features.build_features import build_feature_matrix, get_feature_columns
+from research.features.build_features import (
+    build_feature_matrix, get_feature_columns, imputed_fraction, model_inputs,
+)
 
 MODEL_NAMES = {"A_physio": "physio_only", "B_obs": "obsproc_only", "AB_combined": "combined"}
 
@@ -71,11 +73,19 @@ def train_all(test_size: float = 0.30):
         "test_size": test_size, "seed": C.SEED,
     }))
 
+    filled = imputed_fraction(train_df)
+    print("[train] phys values filled with the train median (not measured yet): "
+          + ", ".join(f"{v} {f:.1%}" for v, f in filled.items()))
+
     summary = []
     for fs, name in MODEL_NAMES.items():
         cols = get_feature_columns(df, fs)
-        X_tr, y_tr = train_df[cols], train_df["label"].values
-        X_te, y_te = test_df[cols], test_df["label"].values
+        # training-set medians: the fill for phys__* gaps (model_inputs) and what
+        # the product backend substitutes for an input left blank
+        medians = train_df[cols].median(numeric_only=True).round(4).to_dict()
+        fill = {"feature_names": list(cols), "imputation_medians": medians}
+        X_tr, y_tr = model_inputs(train_df, fill), train_df["label"].values
+        X_te, y_te = model_inputs(test_df, fill), test_df["label"].values
 
         clf = xgb.XGBClassifier(**_xgb_params())
         clf.fit(X_tr, y_tr)
@@ -88,7 +98,6 @@ def train_all(test_size: float = 0.30):
         # save model + sidecar meta
         model_path = C.ARTIFACTS_DIR / f"{name}.json"
         clf.save_model(model_path)
-        medians = X_tr.median(numeric_only=True).round(4).to_dict()
         meta = {
             "model_name": name,
             "feature_set": fs,
@@ -96,6 +105,7 @@ def train_all(test_size: float = 0.30):
             "n_features": len(cols),
             "positive_class_index": 1,
             "imputation_medians": medians,
+            "phys_imputed_fraction": filled if any(c.startswith("phys__") for c in cols) else {},
             "internal_metrics": rep,
             "train_prevalence": float(y_tr.mean()),
             "xgboost_version": xgb.__version__,

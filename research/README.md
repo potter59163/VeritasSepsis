@@ -21,7 +21,7 @@ Everything is seeded (`config.SEED = 42`) and reproducible.
 |---|---|---|
 | Data | `data/synthetic_generator.py` | Two ICU cohorts mirroring MIMIC/eICU. Deliberately bakes in observation-process bias: sicker patients are measured more often, and the *strength* of that pattern varies by hospital (strong+uniform in MIMIC, weak+varied in eICU). Physiology deterioration is identical across hospitals. |
 | Labeling | `labeling/sepsis3.py` | SOFA (6 organ systems), suspected infection (24h/72h windows), Sepsis-3 onset. Real-data path; validated against the synthetic ground truth. |
-| Features | `features/` | Group **A** physiology (`phys__var__{last,mean,max,min}`) and group **B** observation-process (`obs__var__{count,interval,missing}`), kept in separate modules so the A/B/A+B ablation is leak-free. |
+| Features | `features/` | Group **A** physiology (`phys__var__{last,mean,max,min}`) and group **B** observation-process (`obs__var__{count,interval,missing}`), kept in separate modules so the A/B/A+B ablation is leak-free. Group A never reaches a model with NaN: window gaps take the last value, hours before a first measurement the training median (`build_features.model_inputs`). |
 | Baselines | `baselines/clinical_scores.py` | qSOFA and full NEWS2 — the rule-based comparators (RQ1). |
 | Train | `train/train_xgboost.py` | One XGBoost per feature set on MIMIC, group-split by `patient_id` (all of a patient's stays on one side). Saves `.json` weights + sidecar meta (feature order, medians, metrics, versions, seed). |
 | Validate | `validate/` | Internal (MIMIC) vs external (eICU) AUROC/AUPRC + calibration (Brier/ECE/MCE), reliability & ROC points. |
