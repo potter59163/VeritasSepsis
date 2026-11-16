@@ -1,0 +1,12 @@
+{
+  "name": "veritas-sepsis-report-build",
+  "private": true,
+  "description": "Builds report/VeritasSepsis_Report_5Chapters.docx (node build.js)",
+  "scripts": {
+    "build": "node build.js",
+    "build:full": "node -e \"process.env.REPORT_FULL='1'; require('./build.js')\""
+  },
+  "dependencies": {
+    "docx": "9.15.3"
+  }
+}
