@@ -77,6 +77,29 @@ def export():
             with open(stays_path, encoding="utf-8") as f:
                 out["meta"][key] = sum(1 for _ in f) - 1  # minus header, no row content read
 
+    # Extra aggregates for the report's chapter 4 (all optional; the report shows a
+    # placeholder for anything missing). Counts and rankings only -- no rows leave this script.
+    out["cohort"] = {}
+    for role, dataset in (("internal", C.INTERNAL_DATASET), ("external", C.EXTERNAL_DATASET)):
+        stays_path = C.REAL_DEMO_DIR / dataset / "stays.csv"
+        if not stays_path.exists():
+            continue
+        import pandas as pd
+        cols = [c for c in ("stay_id", "patient_id", "sepsis") if c in pd.read_csv(stays_path, nrows=0).columns]
+        s = pd.read_csv(stays_path, usecols=cols)
+        out["cohort"][role] = {
+            "n_stays": int(len(s)),
+            "n_patients": int(s["patient_id"].nunique()) if "patient_id" in s else None,
+            "n_septic_stays": int(s["sepsis"].sum()) if "sepsis" in s else None,
+        }
+    for name in MODEL_NAMES:
+        top = shap["models"][name].get("top_features")
+        if top:
+            out["models"][name]["top_features"] = top[:10]
+    lead_path = REAL_OUTPUTS / "lead_time.json"
+    if lead_path.exists():
+        out["lead_time"] = json.loads(lead_path.read_text())
+
     for target_dir in (C.APP_DATA_DIR, C.PROJECT_DIR / "app" / "frontend" / "data"):
         target_dir.mkdir(parents=True, exist_ok=True)
         (target_dir / "real_validation.json").write_text(json.dumps(out, indent=2))
